@@ -12,6 +12,9 @@ format:
         theme: uibk
         themeoptions: quarto,foot,nofootrule,license
         header-includes:
+          - \usepackage{fontawesome}
+            \definecolor{gamlss2}{rgb}{0.0118,0.3294,0.5765}%
+          - \newcommand{\zicon}[1]{\textcolor{gamlss2}{\raisebox{\dimexpr .5\fontcharht\font`X-.5\height+.5\depth\relax}{\LARGE\faicon{#1}}}}
           - \URL{https://github.com/gamlss-dev/gamlss2}
           - \headerimage{6}
           - \AddToHook{env/Highlighting/begin}{\scriptsize}
@@ -884,11 +887,30 @@ install.packages(
 
 ::: {.column width="24%"}
 ```{=latex}
-\hspace*{-4ex}\includegraphics[width=1\linewidth]{figures/gamlss2_sticker.png}
+\hspace*{-7ex}\includegraphics[width=1\linewidth]{figures/gamlss2_sticker.png}
 ```
 :::
 
 ::::
+
+
+## Software Design
+
+\bigskip
+
+\begin{center}
+\begin{tabular}{@{}l@{\hspace{1.2em}}c@{\hspace{1.2em}}l@{}}
+\uncover<+->{\textbf{Input} & \zicon{database} & Data, probability distribution, regression. \\[0.3ex]
+ & \uncover<2->{\faicon{sort-down}} & \\[0.3ex]}%
+\uncover<+->{\textbf{Pre-processing} & \zicon{cubes} & Model frame, transformations. \\[0.3ex]
+ & \faicon{sort-down} & \\[0.3ex]}%
+\uncover<+->{\textbf{Estimation} & \zicon{coffee} & Optimizer and/or sampler functions. \\[0.3ex]
+ & \faicon{sort-down} & \\[0.3ex]}%
+\uncover<+->{\textbf{Post-processing} & \zicon{download} & Output statistics \& results. \\[0.3ex]
+ & \faicon{sort-down} & \\[0.3ex]}%
+\uncover<+->{\textbf{Output} & \zicon{laptop} & Prediction, model selection, visualization, \dots \\}
+\end{tabular}
+\end{center}
 
 
 ## References
