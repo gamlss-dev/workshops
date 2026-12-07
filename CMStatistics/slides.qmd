@@ -230,7 +230,7 @@ mu <- 10
 sigma <- c(2, 4)
 threshold <- 15
 
-cols <- c("#2F5F9E", "#FB9E19")
+cols <- c("#003361", "#F39200")
 ltys <- c(1, 2)
 
 d <- sapply(sigma, function(s) dnorm(y, mu, s))
@@ -296,8 +296,8 @@ $$
 
 mypoly <- function() {
   p <- cbind(c(x, rev(x)), c(y, rep(0, length(y))))
-  polygon(p, border = NA, col = "#FB9E19")
-  lines(y ~ x, lwd = 8)
+  polygon(p, border = NA, col = "#F39200")
+  lines(y ~ x, lwd = 8, col = 1)
 }
 x <- seq(0, 10, length = 200)
 
@@ -520,6 +520,372 @@ plot_jpeg('figures/nnet.jpg')
 mtext("Neural Networks", side = 3, line = 1, cex = 1.2, font = 2)
 ```
 
+:::
+
+::::
+
+
+## Estimation
+
+The main building block of regression model algorithms is the probability density function
+$d_y(\mathbf{y} | \boldsymbol{\theta}_1, \ldots, \boldsymbol{\theta}_K)$.
+
+\medskip
+
+Estimation typically requires to evaluate the log-likelihood
+\begin{eqnarray*}
+\ell(\boldsymbol{\beta} ; \mathbf{y}, \mathbf{X}) &=&
+  \sum_{i = 1}^n \log \, d_y(y_i ; \theta_{1}(\mathbf{x}_i; \boldsymbol{\beta}_{1}), \,\, \dots \, , \,\,
+  \theta_{K}(\mathbf{x}_i; \boldsymbol{\beta}_{K})),
+\end{eqnarray*}
+with $\mathbf{X} = (\mathbf{X}_1, \ldots, \mathbf{X}_K)$.
+
+\medskip
+
+The log-posterior (frequentist penalized log-likelihood)
+$$
+\log \, \pi(\boldsymbol{\beta}, \boldsymbol{\tau} ; \mathbf{y}, \mathbf{X}, \boldsymbol{\alpha}) \propto
+  \ell(\boldsymbol{\beta} ; \mathbf{y}, \mathbf{X}) +
+  \sum_{k = 1}^K\sum_{j = 1}^{J_k} \left[ \log \,
+  p_{jk}(\boldsymbol{\beta}_{jk}; \boldsymbol{\tau}_{jk}, \boldsymbol{\alpha}_{jk}) \right],
+$$
+where $p_{jk}( \cdot )$ are priors,
+$\boldsymbol{\tau}_{jk}$ (smoothing) variances and $\boldsymbol{\alpha}_{jk}$ fixed hyper parameters.
+
+
+## Priors $p_{jk}( \cdot )$
+
+For simple linear effects $\mathbf{X}_{jk}\boldsymbol{\beta}_{jk}$:
+$p_{jk}(\boldsymbol{\beta}_{jk}) \propto \text{const}$.
+
+For the smooth terms:
+$$p_{jk}(\boldsymbol{\beta}_{jk}; \boldsymbol{\tau}_{jk}, \boldsymbol{\alpha}_{jk}) \propto
+   d_{\boldsymbol{\beta}_{jk}}(\boldsymbol{\beta}_{jk} | \, \boldsymbol{\tau}_{jk};
+     \boldsymbol{\alpha}_{\boldsymbol{\beta}_{jk}}) \cdot
+   d_{\boldsymbol{\tau}_{jk}}(\boldsymbol{\tau}_{jk} | \, \boldsymbol{\alpha}_{\boldsymbol{\tau}_{jk}}).$$
+Using a basis function approach a common choice is
+$$d_{\boldsymbol{\beta}_{jk}}(\boldsymbol{\beta}_{jk} | \,
+  \boldsymbol{\tau}_{jk}, \boldsymbol{\alpha}_{\boldsymbol{\beta}_{jk}}) \propto
+  |\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})|^{\frac{1}{2}} \exp\left(
+    -\frac{1}{2}\boldsymbol{\beta}_{jk}^\top\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})\boldsymbol{\beta}_{jk}\right).$$
+Precision matrix $\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})$ derived from
+prespecified penalty matrices
+$\boldsymbol{\alpha}_{\boldsymbol{\beta}_{jk}} = \{\mathbf{K}_{1jk}, \ldots, \mathbf{K}_{Ljk}\}$.
+
+The variance parameters $\boldsymbol{\tau}_{jk}$ are equivalent to the inverse smoothing
+parameters in a frequentist approach.
+
+
+
+## Algorithms
+
+\begingroup
+\setlength{\parskip}{0pt}
+
+Bayesian point estimates of parameters are obtained by:
+
+\medskip
+
+\begin{enumerate}
+\tightlist
+\item Maximization of the log-posterior for posterior mode estimation.
+\vspace*{0.5ex}
+\item Solving high dimensional integrals, e.g., for posterior mean or median estimation.
+\end{enumerate}
+
+\medskip
+
+Problems 1 and 2 are commonly solved by computer intensive iterative algorithms of the
+following type:
+\vspace*{0.5ex}
+$$
+(\boldsymbol{\beta}^{[t + 1]}, \boldsymbol{\tau}^{[t + 1]}) =
+  \texttt{U}(\boldsymbol{\beta}^{[t]}, \boldsymbol{\tau}^{[t]};
+    \mathbf{y}, \mathbf{X}, \boldsymbol{\alpha}).
+$$
+
+:::: {.columns totalwidth="\textwidth"}
+
+::: {.column width="24%"}
+
+```{r}
+#| label: estimation-example1
+#| echo: false
+#| fig-width: 2.85
+#| fig-height: 2.6
+#| out-width: "100%"
+library("mvtnorm")
+library("MASS")
+library("colorspace")
+
+par(mar = c(0.1, 0.1, 0.5, 0.5))
+grad <- function(..., FUN, eps = .Machine$double.eps^0.5,
+  type = c("centered", "forward"))
+{
+  type <- match.arg(type)
+
+  gfun <- switch(type,
+    "forward" = function(vars, j) {
+      vars2 <- vars
+      vars2[[j]] <- vars2[[j]] + eps
+      f1 <- do.call(FUN, vars2); f2 <- do.call(FUN, vars)
+      return((f1 - f2) / eps)
+    },
+    "centered" = function(vars, j) {
+      vars2 <- vars
+      vars2[[j]] <- vars2[[j]] + eps
+      vars[[j]] <- vars[[j]] - eps
+      f1 <- do.call(FUN, vars2); f2 <- do.call(FUN, vars)
+      return((f1 - f2) / (2 * eps))
+    }
+  )
+
+  vars <- list(...)
+  k <- length(vars)
+  rval <- NULL
+  for(j in 1:k) {
+    rval <- cbind(rval, gfun(vars, j))
+  }
+
+  if(length(vars) < 2)
+    rval <- drop(rval)
+  else
+    colnames(rval) <- names(vars)
+  return(rval)
+}
+
+optim0 <- function(..., FUN, tol = 1e-08,
+  maxit = 100, maximum = TRUE)
+{
+  rval <- list()
+  start <- list(...)
+  i <- 1
+  do <- TRUE
+  while(do & (i < maxit)) {
+    f0 <- do.call(FUN, start) * if(maximum) -1 else 1
+    d <- as.numeric(-1 * do.call(grad, c(start, "FUN" = FUN)) *
+      if(maximum) -1 else 1)
+    start2 <- start
+    for(j in seq_along(start))
+      start2[[j]] <- start[[j]] + d[j]
+    f1 <- do.call(FUN, start2) * if(maximum) -1 else 1
+    start <- start2
+    do <- all.equal(d, rep(0.0, length(d)), tol = tol)
+    do <- if(!is.logical(do)) TRUE else !do
+    rval[[i]] <- start
+    i <- i + 1
+  }
+  return(rval)
+}
+
+foo <- function(x, y) {
+  dnorm(x, mean = pi / 2, sd = 0.8) * dnorm(y, mean = pi / 2, sd = 0.8)
+}
+
+persp2 <- function(x, y, z, col = terrain_hcl, ...)
+{
+  ncz <- ncol(z)
+  nrz <- nrow(z)
+  if(is.function(col)) col <- col(ncz * nrz)
+  zfacet <- z[-1, -1] + z[-1, -ncz] + z[-nrz, -1] + z[-nrz, -ncz]
+  facetcol <- cut(zfacet, length(col))
+  persp(x, y, z, col = col[facetcol], ...)
+}
+
+x <- y <- seq(0, pi, length = 30)
+z <- outer(x, y, foo)
+p <- c(list(list(1, 0.1)), optim0(1, 0.1, FUN = foo))
+
+sd_plot <- function(col = diverge_hcl(nrow(z) * ncol(z), h = c(250, 10), c = 60, l = c(50, 90)), what = 1) {
+  if(is.function(col)) col <- col(nrow(z) * ncol(z))
+  if(what < 2) {
+    pmat <- persp2(x, y, z, theta = 40, phi = 40, xlab = "",
+      ylab = "", zlab = "\nLog-posterior", col = col)
+    for(j in seq_along(p)) {
+      t3d <- trans3d(p[[j]][[1]], p[[j]][[2]], do.call(foo, p[[j]]), pmat)
+      if(j > 1) {
+        t3d2 <- trans3d(p[[j - 1]][[1]], p[[j - 1]][[2]], do.call(foo, p[[j- 1]]), pmat)
+        lines(c(t3d$x, t3d2$x), c(t3d$y, t3d2$y))
+        points(x = t3d2$x, y = t3d2$y, pch = 16, col = "red")
+      }
+      points(x = t3d$x, y = t3d$y, pch = 16, col = "red")
+    }
+  } else {
+    image(x, y, z, col = col, xlab = expression(beta[1]), ylab = expression(beta[2]))
+    contour(x, y, z, add = TRUE)
+    for(j in seq_along(p)) {
+      if(j > 1) {
+        lines(c(p[[j]][1], p[[j - 1]][1]), c(p[[j]][2], p[[j - 1]][2]))
+        points(p[[j - 1]][1], p[[j - 1]][2], pch = 16, col = "red")
+      }
+      points(p[[j]][1], p[[j]][2], pch = 16, col = "red")
+    }
+  }
+  invisible(NULL)
+}
+
+sd_plot()
+```
+
+:::
+
+::: {.column width="24%"}
+
+```{r}
+#| label: estimation-example2
+#| echo: false
+#| fig-width: 2.85
+#| fig-height: 2.6
+#| out-width: "100%"
+par(mar = c(4.1, 4.1, 0.5, 0.5))
+sd_plot(what = 2)
+```
+
+:::
+
+
+::: {.column width="24%"}
+
+```{r}
+#| label: estimation-example3
+#| echo: false
+#| fig-width: 2.85
+#| fig-height: 2.6
+#| out-width: "100%"
+par(mar = c(4.1, 4.1, 0.5, 0.5))
+library("mvtnorm")
+set.seed(123)
+b <- rmvnorm(2000, mean = rep(pi / 2, 2), sigma = diag(c(0.8, 0.8)))
+plot(b, type = "n", xlab = expression(beta[1]), ylab = expression(beta[2]))
+for(i in 2:nrow(b)) {
+  lines(c(b[i - 1, 1], b[i, 1]), c(b[i - 1, 2], b[i, 2]),
+    col = rgb(0.1, 0.1, 0.1, alpha = 0.1))
+}
+lines(c(mean(b[, 1]), mean(b[, 1])), c(-2, mean(b[, 2])), col = "red", lwd = 1.5, lty = 2)
+lines(c(-3, mean(b[, 1])), c(mean(b[, 2]), mean(b[, 2])), col = "red", lwd = 1.5, lty = 2)
+points(mean(b[, 1]), mean(b[, 2]), pch = 16, col = "red")
+```
+
+:::
+
+::: {.column width="24%"}
+
+```{r}
+#| label: estimation-example4
+#| echo: false
+#| fig-width: 2.85
+#| fig-height: 2.6
+#| out-width: "100%"
+par(mar = c(0.1, 0.1, 0.5, 0.5))
+d <- kde2d(b[, 1], b[, 2], n = 30)
+persp2(d$x, d$y, d$z, phi = 40, theta = 40,
+  col = diverge_hcl(nrow(d$z) * ncol(d$z), h = c(250, 10), c = 60, l = c(50, 90)),
+  xlab = "", ylab = "", zlab = "\nDensity")
+```
+
+:::
+
+::::
+
+\endgroup
+
+
+## Updating
+
+Consider the following updating scheme
+\begin{equation*}
+\boldsymbol{\beta}_k^{[t + 1]} = \texttt{U}_k(\boldsymbol{\beta}_k^{[t]}; \, \cdot \,) = \boldsymbol{\beta}_k^{[t]} -
+  \mathbf{H}_{kk}\left( \boldsymbol{\beta}_k^{[t]} \right)^{-1}\mathbf{s}\left( \boldsymbol{\beta}_k^{[t]} \right).
+\end{equation*}
+Assuming model terms that can be written as a matrix product of a design matrix and coefficients
+we obtain an iteratively weighted least squares scheme given by
+\begin{equation*}
+  \boldsymbol{\beta}_{jk}^{[t+1]}
+  = \texttt{U}_{jk}(\boldsymbol{\beta}_{jk}^{[t]}; \, \cdot \,) =
+    (\mathbf{X}_{jk}^\top\mathbf{W}_{kk}\mathbf{X}_{jk} +
+      \mathbf{G}_{jk}(\boldsymbol{\tau}_{jk}))^{-1}\mathbf{X}_{jk}^\top\mathbf{W}_{kk}(
+      \mathbf{z}_k - \boldsymbol{\eta}_{k, -j}^{[t+1]}),
+\end{equation*}
+with working observations
+$\mathbf{z}_k = \boldsymbol{\eta}_{k}^{[t]} + \mathbf{W}_{kk}^{-1 \, [t]}\mathbf{u}_k^{[t]}$,
+working weights $\mathbf{W}_{kk}^{-1 \, [t]}$ and score vector $\mathbf{u}_k^{[t]}$.
+
+\medskip
+
+This is essentially the RS backfitting algorithm.
+
+
+## Updating
+
+**Example**: MCMC updating functions $\texttt{U}_{jk}( \cdot )$.
+
+- Random walk Metropolis, symmetric $q(\boldsymbol{\beta}_{jk}^{\star}| \boldsymbol{\beta}_{jk}^{[t]})$.
+
+- Derivative based MCMC, second order Taylor series expansion centered at the last state
+  $\pi(\boldsymbol{\beta}_{jk}^\star | \cdot)$ yields
+  $\mathcal{N}(\boldsymbol{\mu}_{jk}^{[t]}, \boldsymbol{\Sigma}_{jk}^{[t]})$
+  proposal with
+  $$
+  \left(\boldsymbol{\Sigma}_{jk}^{[t]}\right)^{-1} = -\mathbf{H}_{kk}\left(\boldsymbol{\beta}_{jk}^{[t]}\right) \,\text{and}\,\,\,
+  \boldsymbol{\mu}_{jk}^{[t]} = \boldsymbol{\beta}_{jk}^{[t]} -
+    \mathbf{H}_{kk}\left(\boldsymbol{\beta}_{jk}^{[t]}\right)^{-1}
+    \mathbf{s}\left(\boldsymbol{\beta}_{jk}^{[t]}\right).
+  $$
+
+Metropolis-Hastings acceptance probability:
+$$ \alpha\left( \boldsymbol{\beta}_{jk}^{\star} | \boldsymbol{\beta}_{jk}^{[t]}\right) = \text{min} \left\{ \frac{p(\boldsymbol{\beta}_{jk}^{\star} | \cdot)q(\boldsymbol{\beta}_{jk}^{[t]} | \boldsymbol{\beta}_{jk}^\star)}{ p(\boldsymbol{\beta}_{jk}^{[t]} | \cdot)q(\boldsymbol{\beta}_{jk}^\star | \boldsymbol{\beta}_{jk}^{[t]})  }, 1 \right\}.$$
+
+Other sampling schemes, e.g., slice sampling, NUTS, t-walk, ...
+
+
+## Installation
+
+\vspace*{3ex}
+
+:::: {.columns align="center" totalwidth="\textwidth"}
+
+::: {.column width="72%"}
+
+**Install from R**
+
+\medskip
+
+```{r}
+#| label: installation1
+#| eval: false
+install.packages("gamlss2")
+```
+
+\bigskip\medskip
+
+**Install from R-universe**
+
+\medskip
+
+```{r}
+#| label: installation2
+#| eval: false
+install.packages(
+  "gamlss2",
+   repos = c("https://gamlss-dev.R-universe.dev",
+             "https://cloud.R-project.org")
+)
+```
+
+\bigskip\medskip
+
+**Source code \& development**
+
+\medskip
+
+<https://github.com/gamlss-dev/gamlss2>
+
+:::
+
+::: {.column width="24%"}
+```{=latex}
+\hspace*{-4ex}\includegraphics[width=1\linewidth]{figures/gamlss2_sticker.png}
+```
 :::
 
 ::::
