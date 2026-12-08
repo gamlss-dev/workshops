@@ -533,7 +533,7 @@ mtext("Neural Networks", side = 3, line = 1, cex = 1.2, font = 2)
 The main building block of regression model algorithms is the probability density function
 $d_y(\mathbf{y} | \boldsymbol{\theta}_1, \ldots, \boldsymbol{\theta}_K)$.
 
-\medskip
+\smallskip
 
 Estimation typically requires to evaluate the log-likelihood
 \begin{eqnarray*}
@@ -543,41 +543,41 @@ Estimation typically requires to evaluate the log-likelihood
 \end{eqnarray*}
 with $\mathbf{X} = (\mathbf{X}_1, \ldots, \mathbf{X}_K)$.
 
-\medskip
+\smallskip
 
-The log-posterior (frequentist penalized log-likelihood)
+The joint log-posterior
 $$
-\log \, \pi(\boldsymbol{\beta}, \boldsymbol{\tau} ; \mathbf{y}, \mathbf{X}, \boldsymbol{\alpha}) \propto
+\log \, \pi(\boldsymbol{\beta}, \boldsymbol{\tau} ; \mathbf{y}, \mathbf{X}, \boldsymbol{\alpha}) =
   \ell(\boldsymbol{\beta} ; \mathbf{y}, \mathbf{X}) +
   \sum_{k = 1}^K\sum_{j = 1}^{J_k} \left[ \log \,
-  p_{jk}(\boldsymbol{\beta}_{jk}; \boldsymbol{\tau}_{jk}, \boldsymbol{\alpha}_{jk}) \right],
+  p_{jk}(\boldsymbol{\beta}_{jk}, \boldsymbol{\tau}_{jk}; \boldsymbol{\alpha}_{jk}) \right] + C,
 $$
-where $p_{jk}( \cdot )$ are priors,
-$\boldsymbol{\tau}_{jk}$ (smoothing) variances and $\boldsymbol{\alpha}_{jk}$ fixed hyper parameters.
+$p_{jk}$ are joint priors, $\boldsymbol{\tau}_{jk}$ smoothing variances
+and $\boldsymbol{\alpha}_{jk}$ fixed hyperparameters.
 
 
 ## Priors $p_{jk}( \cdot )$
 
-For simple linear effects $\mathbf{X}_{jk}\boldsymbol{\beta}_{jk}$:
-$p_{jk}(\boldsymbol{\beta}_{jk}) \propto \text{const}$.
+Suppressing fixed hyperparameters, each **joint prior factor** is
+$$
+p_{jk}(\boldsymbol{\beta}_{jk},\boldsymbol{\tau}_{jk})
+\propto
+d_{\boldsymbol{\beta}_{jk}}(\boldsymbol{\beta}_{jk}\mid\boldsymbol{\tau}_{jk})
+\,d_{\boldsymbol{\tau}_{jk}}(\boldsymbol{\tau}_{jk}).
+$$
 
-For the smooth terms:
-$$p_{jk}(\boldsymbol{\beta}_{jk}; \boldsymbol{\tau}_{jk}, \boldsymbol{\alpha}_{jk}) \propto
-   d_{\boldsymbol{\beta}_{jk}}(\boldsymbol{\beta}_{jk} | \, \boldsymbol{\tau}_{jk};
-     \boldsymbol{\alpha}_{\boldsymbol{\beta}_{jk}}) \cdot
-   d_{\boldsymbol{\tau}_{jk}}(\boldsymbol{\tau}_{jk} | \, \boldsymbol{\alpha}_{\boldsymbol{\tau}_{jk}}).$$
-Using a basis function approach a common choice is
-$$d_{\boldsymbol{\beta}_{jk}}(\boldsymbol{\beta}_{jk} | \,
-  \boldsymbol{\tau}_{jk}, \boldsymbol{\alpha}_{\boldsymbol{\beta}_{jk}}) \propto
-  |\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})|^{\frac{1}{2}} \exp\left(
-    -\frac{1}{2}\boldsymbol{\beta}_{jk}^\top\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})\boldsymbol{\beta}_{jk}\right).$$
-Precision matrix $\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})$ derived from
-prespecified penalty matrices
-$\boldsymbol{\alpha}_{\boldsymbol{\beta}_{jk}} = \{\mathbf{K}_{1jk}, \ldots, \mathbf{K}_{Ljk}\}$.
+For smooth terms, **generic multivariate normal kernel** with
+\begin{eqnarray*}
+d_{\boldsymbol{\beta}_{jk}}(\boldsymbol{\beta}_{jk}\mid\boldsymbol{\tau}_{jk})
+&\propto&
+|\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})|_+^{1/2}
+\exp\left(-\tfrac12\boldsymbol{\beta}_{jk}^{\top}\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})\boldsymbol{\beta}_{jk}\right), \\
+\text{e.g., using P-splines } && \phantom{|}\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})
+= \sum_{\ell=1}^{L_{jk}}\tau_{\ell jk}^{-1}\mathbf{K}_{\ell jk}.
+\end{eqnarray*}
 
-The variance parameters $\boldsymbol{\tau}_{jk}$ are equivalent to the inverse smoothing
-parameters in a frequentist approach.
-
+- $\mathbf{K}_{\ell jk}$ are **fixed penalty matrices**.
+- $\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})$ is the **weighted precision / penalty matrix**.
 
 
 ## Algorithms
@@ -800,18 +800,18 @@ Consider the following updating scheme
 \boldsymbol{\beta}_k^{[t + 1]} = \texttt{U}_k(\boldsymbol{\beta}_k^{[t]}; \, \cdot \,) = \boldsymbol{\beta}_k^{[t]} -
   \mathbf{H}_{kk}\left( \boldsymbol{\beta}_k^{[t]} \right)^{-1}\mathbf{s}\left( \boldsymbol{\beta}_k^{[t]} \right).
 \end{equation*}
-Assuming model terms that can be written as a matrix product of a design matrix and coefficients
-we obtain an iteratively weighted least squares scheme given by
+For basis terms and zero-mean Gaussian coefficient priors with precision
+$\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})$, the iteratively weighted least squares update is
 \begin{equation*}
   \boldsymbol{\beta}_{jk}^{[t+1]}
   = \texttt{U}_{jk}(\boldsymbol{\beta}_{jk}^{[t]}; \, \cdot \,) =
     (\mathbf{X}_{jk}^\top\mathbf{W}_{kk}\mathbf{X}_{jk} +
-      \mathbf{G}_{jk}(\boldsymbol{\tau}_{jk}))^{-1}\mathbf{X}_{jk}^\top\mathbf{W}_{kk}(
+      \mathbf{P}_{jk}(\boldsymbol{\tau}_{jk}))^{-1}\mathbf{X}_{jk}^\top\mathbf{W}_{kk}(
       \mathbf{z}_k - \boldsymbol{\eta}_{k, -j}^{[t+1]}),
 \end{equation*}
 with working observations
 $\mathbf{z}_k = \boldsymbol{\eta}_{k}^{[t]} + \mathbf{W}_{kk}^{-1 \, [t]}\mathbf{u}_k^{[t]}$,
-working weights $\mathbf{W}_{kk}^{-1 \, [t]}$ and score vector $\mathbf{u}_k^{[t]}$.
+working weights $\mathbf{W}_{kk}^{[t]}$ and score vector $\mathbf{u}_k^{[t]}$.
 
 \medskip
 
@@ -852,8 +852,9 @@ For constructing estimation algorithms the following building blocks are needed:
 - **Model terms** $f_{jk}( \cdot )$ and predictor derivatives
   $\partial \boldsymbol{\eta}_k / \partial \boldsymbol{\beta}_{jk}^{\top}$;
   for basis terms these are the design matrices $\mathbf{X}_{jk}$.
-- **Priors / penalties** $p_{jk}( \cdot )$, smoothing variances
-  $\boldsymbol{\tau}_{jk}$ and derivatives of the log-priors.
+- **Coefficient priors / penalties**: at fixed $\boldsymbol{\tau}_{jk}$,
+  the negative log-density $-\log d_{\boldsymbol{\beta}_{jk}}(\,\cdot\mid\boldsymbol{\tau}_{jk})$
+  gives a penalty. Derivatives of the log-prior enter the score and Hessian.
 
 \medskip
 
@@ -882,8 +883,8 @@ u_{ik} &=&
   \frac{\partial^2 \theta_{ik}}{\partial \eta_{ik}^2}\right].
 \end{eqnarray*}
 
-**Model terms and priors**: for basis terms $\boldsymbol{\eta}_k = \mathbf{X}_k\boldsymbol{\beta}_k$
-and $p = \prod_{k,j}p_{jk}$,
+**Model terms and priors**: let $\boldsymbol{\eta}_k = \mathbf{X}_k\boldsymbol{\beta}_k$
+and $p = p(\boldsymbol{\beta}\mid\boldsymbol{\tau})$ at fixed $\boldsymbol{\tau}$,
 \begin{eqnarray*}
 \mathbf{s}_k &=&
   \frac{\partial \log \, \pi}{\partial \boldsymbol{\beta}_k}
@@ -895,7 +896,8 @@ and $p = \prod_{k,j}p_{jk}$,
   + \frac{\partial^2 \log p}{\partial \boldsymbol{\beta}_k \, \partial \boldsymbol{\beta}_s^{\top}}.
 \end{eqnarray*}
 
-The full blocks support backfitting, joint Laplace REML and MCMC.
+Expected Hessians in **Fisher scoring** often improve stability:
+$\mathbf{W}_{kk} = -\mathrm{E}[\mathbf{H}^{\ell}_{kk}]$.
 
 
 ## Gaussian Location-Scale Example
@@ -923,36 +925,68 @@ u_{i\sigma} = \frac{r_i^2}{\sigma_i^2} - 1, \\
 (\mathbf{H}^{\ell}_{\sigma\sigma})_{ii} = -\frac{2r_i^2}{\sigma_i^2}.
 \end{eqnarray*}
 
-For $|r_i| > \sigma_i$, this observation favours a larger scale.
+$|r_i| > \sigma_i$ gives $u_{i\sigma}>0$.
+**Fisher scoring** uses $\mathbf{W}_{\sigma\sigma} = 2\mathbf{I}_n$.
 
 
 ## Estimating the Smoothing Parameters
 
-**Prior / penalty**: for a single penalty matrix,
-$$
-\mathbf{P}_{jk}(\tau_{jk}) = \tau_{jk}^{-1}\mathbf{K}_{jk},
-\qquad
-\mathbf{P}(\boldsymbol{\tau}) = \operatorname{blockdiag}_{k,j}\mathbf{P}_{jk}(\tau_{jk}).
-$$
-Smaller $\tau_{jk}$ imposes stronger smoothing.
+**Local working-model REML** standard spline smooths.
 
-**Joint Laplace REML**: for each $\boldsymbol{\tau}$, fit all coefficients jointly
-to obtain $\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}}$. Maximize
+For the current term $f_{jk}$, hold the other fitted contributions fixed and use
+$\mathbf{r}_{jk} = \mathbf{z}_k - \boldsymbol{\eta}_{k,-j}$.
+With one penalty, the working-model curvature is
+$$
+\underbrace{\mathbf{X}_{jk}^{\top}\mathbf{W}_{kk}\mathbf{X}_{jk}}_{\text{model terms + density + links}}
++
+\underbrace{\tau_{jk}^{-1}\mathbf{K}_{jk}}_{\text{precision / penalty matrix }\,\mathbf{P}_{jk}(\tau_{jk})}.
+$$
+
+- Select the term's smoothing parameters from this weighted Gaussian working model.
+- Refit the term and cycle through the model, refreshing working responses
+  and weights.
+
+
+## AIC and BIC
+
+Information criteria balance fit and **effective degrees of freedom (EDF)**.
+Choose the tuning parameters that minimize
+$$
+\operatorname{AIC} =
+\underbrace{D}_{\text{fit}} +
+\underbrace{2\,\mathrm{edf}}_{\text{complexity}},
+\qquad
+\operatorname{BIC} = D + \log(n)\,\mathrm{edf}.
+$$
+
+- **Full models** use the response likelihood, $D = -2\ell(\hat{\boldsymbol{\beta}})$,
+  and total EDF.
+- **Local term updates** use a weighted working residual sum of squares for $D$
+  and the term's EDF.
+
+EDF reflects the flexibility of the fitted model or term after regularization.
+
+
+## Joint Laplace REML
+
+For basis terms with quadratic penalties, obtain the joint coefficient mode
+$\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}}$ for each $\boldsymbol{\tau}$
+and maximize
 $$
 \ell_{\mathrm{R}}(\boldsymbol{\tau}) \approx
-\underbrace{\ell(\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}})}_{\text{density + links + terms}}
-+
-\underbrace{\frac12\log|\mathbf{P}|_+
--\frac12\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}}^\top
-\mathbf{P}\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}}}_{\text{Gaussian prior / penalty}}
+\underbrace{\ell(\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}})
++ \log p(\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}}\mid\boldsymbol{\tau})}_{\text{density + links + terms + prior}}
 -
-\underbrace{\frac12\log|-\mathbf{H}|}_{\text{full Hessian}} + C.
+\underbrace{\frac12\log|-\mathbf{H}|}_{\text{joint curvature}} + C.
 $$
-Here, $\mathbf{H}$ is evaluated at $(\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}},\boldsymbol{\tau})$
-and $|\mathbf{P}|_+$ is the product of nonzero eigenvalues.
 
-**Bayesian estimation**: assign priors to the smoothing variances and sample
-them with the coefficients to propagate uncertainty about smoothness.
+- $p(\boldsymbol{\beta}\mid\boldsymbol{\tau}) =
+  \prod_{k,j}d_{\boldsymbol{\beta}_{jk}}(\boldsymbol{\beta}_{jk}\mid\boldsymbol{\tau}_{jk})$
+  includes the Gaussian normalizing factors.
+- Evaluate the **full observed coefficient Hessian** $\mathbf{H}$ at
+  $(\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}},\boldsymbol{\tau})$,
+  retaining cross-parameter derivatives.
+- The determinant term accounts for the width around the joint mode.
 
 
 ## Installation
