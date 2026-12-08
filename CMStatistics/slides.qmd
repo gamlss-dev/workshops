@@ -898,6 +898,63 @@ and $p = \prod_{k,j}p_{jk}$,
 The full blocks support backfitting, joint Laplace REML and MCMC.
 
 
+## Gaussian Location-Scale Example
+
+**Density**: $Y_i \mid \mathbf{x}_i \sim N(\mu_i,\sigma_i^2)$.
+With residual $r_i = y_i - \mu_i$,
+$$
+\begin{gathered}
+\ell_i = -\log(\sigma_i) - \frac{r_i^2}{2\sigma_i^2} + C. \\
+\underbrace{\eta_{i\mu} = \mu_i,\quad \eta_{i\sigma} = \log(\sigma_i)}_{\text{link functions}},
+\qquad
+\underbrace{\boldsymbol{\eta}_k = \mathbf{X}_k\boldsymbol{\beta}_k}_{\text{model terms}}.
+\end{gathered}
+$$
+
+**Score and observed Hessian** on the predictor scale:
+\begin{eqnarray*}
+u_{i\mu} &=& \frac{r_i}{\sigma_i^2},
+\qquad
+u_{i\sigma} = \frac{r_i^2}{\sigma_i^2} - 1, \\
+(\mathbf{H}^{\ell}_{\mu\mu})_{ii} &=& -\frac{1}{\sigma_i^2},
+\quad
+(\mathbf{H}^{\ell}_{\mu\sigma})_{ii} = -\frac{2r_i}{\sigma_i^2},
+\quad
+(\mathbf{H}^{\ell}_{\sigma\sigma})_{ii} = -\frac{2r_i^2}{\sigma_i^2}.
+\end{eqnarray*}
+
+For $|r_i| > \sigma_i$, this observation favours a larger scale.
+
+
+## Estimating the Smoothing Parameters
+
+**Prior / penalty**: for a single penalty matrix,
+$$
+\mathbf{P}_{jk}(\tau_{jk}) = \tau_{jk}^{-1}\mathbf{K}_{jk},
+\qquad
+\mathbf{P}(\boldsymbol{\tau}) = \operatorname{blockdiag}_{k,j}\mathbf{P}_{jk}(\tau_{jk}).
+$$
+Smaller $\tau_{jk}$ imposes stronger smoothing.
+
+**Joint Laplace REML**: for each $\boldsymbol{\tau}$, fit all coefficients jointly
+to obtain $\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}}$. Maximize
+$$
+\ell_{\mathrm{R}}(\boldsymbol{\tau}) \approx
+\underbrace{\ell(\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}})}_{\text{density + links + terms}}
++
+\underbrace{\frac12\log|\mathbf{P}|_+
+-\frac12\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}}^\top
+\mathbf{P}\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}}}_{\text{Gaussian prior / penalty}}
+-
+\underbrace{\frac12\log|-\mathbf{H}|}_{\text{full Hessian}} + C.
+$$
+Here, $\mathbf{H}$ is evaluated at $(\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}},\boldsymbol{\tau})$
+and $|\mathbf{P}|_+$ is the product of nonzero eigenvalues.
+
+**Bayesian estimation**: assign priors to the smoothing variances and sample
+them with the coefficients to propagate uncertainty about smoothness.
+
+
 ## Installation
 
 \vspace*{3ex}
