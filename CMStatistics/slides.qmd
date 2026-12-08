@@ -75,7 +75,7 @@ response distribution.
 
 ## Regression Beyond the Mean
 
-**Classic linear model**:
+**Classical linear model**:
 
 :::: {.columns}
 ::: {.column width="44%"}
@@ -85,8 +85,9 @@ $$\mu_i = \beta_0 + \beta_1x_i.$$
 
 \medskip
 
-- Linear conditional mean.
-- Constant conditional variance.
+- The mean follows a straight line.
+- The model assumes the same spread around the mean at every $x$.
+- The fitted centiles have constant spacing.
 
 :::
 ::: {.column width="56%"}
@@ -130,7 +131,7 @@ plot_fit(m)
 
 ## Regression Beyond the Mean
 
-**Nonlinear (additive) model**:
+**Additive model with a flexible mean**:
 
 :::: {.columns}
 ::: {.column width="44%"}
@@ -140,10 +141,9 @@ $$\operatorname{Var}(Y_i\mid x_i) = \sigma^2.$$
 
 \medskip
 
-- Nonlinear conditional mean.
-- Constant conditional variance.
-- Intervals retain constant width.
-- Nonlinearity and changing dispersion are separate modeling decisions.
+- A smooth function captures the curved mean.
+- The model still assumes constant spread around that mean.
+- The fitted centiles follow the curve at constant spacing.
 
 :::
 ::: {.column width="56%"}
@@ -168,7 +168,7 @@ plot_fit(m)
 
 ## Regression Beyond the Mean
 
-**Model location and scale together**:
+**Location-scale model**:
 
 :::: {.columns}
 ::: {.column width="44%"}
@@ -176,8 +176,8 @@ plot_fit(m)
 $$\mu_i = \beta_{0\mu} + f_\mu(x_i),$$
 $$\log(\sigma_i) = \beta_{0\sigma} + f_\sigma(x_i).$$
 
-- Here, $\sigma$ is the standard deviation.
-- Changes the width of the conditional distribution.
+- Both the mean and standard deviation $\sigma_i$ depend on $x$.
+- The centiles move farther apart where variability is greater.
 
 :::
 ::: {.column width="56%"}
@@ -839,6 +839,63 @@ Metropolis-Hastings acceptance probability:
 $$ \alpha\left( \boldsymbol{\beta}_{jk}^{\star} | \boldsymbol{\beta}_{jk}^{[t]}\right) = \text{min} \left\{ \frac{p(\boldsymbol{\beta}_{jk}^{\star} | \cdot)q(\boldsymbol{\beta}_{jk}^{[t]} | \boldsymbol{\beta}_{jk}^\star)}{ p(\boldsymbol{\beta}_{jk}^{[t]} | \cdot)q(\boldsymbol{\beta}_{jk}^\star | \boldsymbol{\beta}_{jk}^{[t]})  }, 1 \right\}.$$
 
 Other sampling schemes, e.g., slice sampling, NUTS, t-walk, ...
+
+
+## Lego Bricks
+
+For constructing estimation algorithms the following building blocks are needed:
+
+- **Density** $d_y(\mathbf{y} \mid \boldsymbol{\theta}_1, \ldots, \boldsymbol{\theta}_K)$
+  and the corresponding log-likelihood $\ell(\boldsymbol{\beta}; \mathbf{y}, \mathbf{X})$.
+- **Link functions** $h_k( \cdot )$, their inverses $h_k^{-1}( \cdot )$
+  and first and second derivatives of the inverse links.
+- **Model terms** $f_{jk}( \cdot )$ and predictor derivatives
+  $\partial \boldsymbol{\eta}_k / \partial \boldsymbol{\beta}_{jk}^{\top}$;
+  for basis terms these are the design matrices $\mathbf{X}_{jk}$.
+- **Priors / penalties** $p_{jk}( \cdot )$, smoothing variances
+  $\boldsymbol{\tau}_{jk}$ and derivatives of the log-priors.
+
+\medskip
+
+For derivative based algorithms, the likelihood provides:
+
+- **Score**: $\mathbf{u}_k = \partial \ell / \partial \boldsymbol{\eta}_k$.
+- **Hessian**: $\mathbf{H}^{\ell}_{ks} = \partial^2 \ell /
+  (\partial \boldsymbol{\eta}_k \, \partial \boldsymbol{\eta}_s^{\top})$,
+  including cross derivatives for $k \ne s$.
+
+
+## Combining the Bricks
+
+**Density and links**: $\ell_i = \log d_y(y_i; \boldsymbol{\theta}_i)$,
+$\theta_{ik} = h_k^{-1}(\eta_{ik})$.
+\begin{eqnarray*}
+u_{ik} &=&
+  \frac{\partial \ell_i}{\partial \theta_{ik}}
+  \frac{\partial \theta_{ik}}{\partial \eta_{ik}}, \\
+\mathbf{H}^{\ell}_{ks} &=& \operatorname{diag}_i\!\left[
+  \frac{\partial^2 \ell_i}{\partial \theta_{ik} \, \partial \theta_{is}}
+  \frac{\partial \theta_{ik}}{\partial \eta_{ik}}
+  \frac{\partial \theta_{is}}{\partial \eta_{is}}
+  + \delta_{ks}
+  \frac{\partial \ell_i}{\partial \theta_{ik}}
+  \frac{\partial^2 \theta_{ik}}{\partial \eta_{ik}^2}\right].
+\end{eqnarray*}
+
+**Model terms and priors**: for basis terms $\boldsymbol{\eta}_k = \mathbf{X}_k\boldsymbol{\beta}_k$
+and $p = \prod_{k,j}p_{jk}$,
+\begin{eqnarray*}
+\mathbf{s}_k &=&
+  \frac{\partial \log \, \pi}{\partial \boldsymbol{\beta}_k}
+  = \mathbf{X}_k^{\top}\mathbf{u}_k
+  + \frac{\partial \log p}{\partial \boldsymbol{\beta}_k}, \\
+\mathbf{H}_{ks} &=&
+  \frac{\partial^2 \log \, \pi}{\partial \boldsymbol{\beta}_k \, \partial \boldsymbol{\beta}_s^{\top}}
+  = \mathbf{X}_k^{\top}\mathbf{H}^{\ell}_{ks}\mathbf{X}_s
+  + \frac{\partial^2 \log p}{\partial \boldsymbol{\beta}_k \, \partial \boldsymbol{\beta}_s^{\top}}.
+\end{eqnarray*}
+
+The full blocks support backfitting, joint Laplace REML and MCMC.
 
 
 ## Installation
