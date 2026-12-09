@@ -1051,7 +1051,7 @@ $$
 
 \medskip
 
-Optimize all $\boldsymbol{\tau}$, refresh working $\mathbf{z}_k$ and $\mathbf{W}_{kk}$, and cycle
+Optimize all $\boldsymbol{\tau}_{jk}$, refresh working $\mathbf{z}_k$ and $\mathbf{W}_{kk}$, and cycle
 through $f_{jk}( \cdot )$ and $\theta_k$.
 
 \medskip
