@@ -989,7 +989,7 @@ $q = \dim\ker(\mathbf{P})$, number of unpenalized fixed-effect components (after
 ## Updating the Smoothing Parameters
 
 **Generalized Fellner--Schall updates**
-(Wood and Fasiolo, 2017):
+(Wood and Fasiolo, 2017)
 $$
 \tau_\ell^{[t+1]} =
 \tau_\ell^{[t]}
@@ -1073,7 +1073,7 @@ $$
 \mathbf{P}(\boldsymbol{\tau})\boldsymbol{\beta}.
 $$
 
-**Integrate out all coefficients** (flat priors on unpenalized components):
+**Integrate out all coefficients** (flat priors on unpenalized components)
 $$
 \ell_{\mathrm{R}}(\boldsymbol{\tau}) =
 \log \int \exp\{\ell_p(\boldsymbol{\beta};\boldsymbol{\tau})\}
