@@ -1113,7 +1113,7 @@ $$
 ## Inference
 
 **Gaussian posterior approximation** conditional on estimated
-smoothing variances:
+smoothing variances
 $$
 \boldsymbol{\beta} \mid \mathbf{y}, \hat{\boldsymbol{\tau}}
 \ \dot{\sim}\ \mathcal{N}\!\left(
