@@ -925,46 +925,167 @@ u_{i\sigma} = \frac{r_i^2}{\sigma_i^2} - 1, \\
 (\mathbf{H}^{\ell}_{\sigma\sigma})_{ii} = -\frac{2r_i^2}{\sigma_i^2}.
 \end{eqnarray*}
 
-$|r_i| > \sigma_i$ gives $u_{i\sigma}>0$.
 **Fisher scoring** uses $\mathbf{W}_{\sigma\sigma} = 2\mathbf{I}_n$.
 
 
 ## Estimating the Smoothing Parameters
 
-**Local working-model REML** standard spline smooths.
-
-For the current term $f_{jk}$, hold the other fitted contributions fixed and use
-$\mathbf{r}_{jk} = \mathbf{z}_k - \boldsymbol{\eta}_{k,-j}$.
-With one penalty, the working-model curvature is
+**Frozen Gaussian working model**: fix other terms, $\mathbf{z}_k$ and $\mathbf{W}_{kk}$.
 $$
-\underbrace{\mathbf{X}_{jk}^{\top}\mathbf{W}_{kk}\mathbf{X}_{jk}}_{\text{model terms + density + links}}
-+
-\underbrace{\tau_{jk}^{-1}\mathbf{K}_{jk}}_{\text{precision / penalty matrix }\,\mathbf{P}_{jk}(\tau_{jk})}.
-$$
-
-- Select the term's smoothing parameters from this weighted Gaussian working model.
-- Refit the term and cycle through the model, refreshing working responses
-  and weights.
-
-
-## AIC and BIC
-
-Information criteria balance fit and **effective degrees of freedom (EDF)**.
-Choose the tuning parameters that minimize
-$$
-\operatorname{AIC} =
-\underbrace{D}_{\text{fit}} +
-\underbrace{2\,\mathrm{edf}}_{\text{complexity}},
+\mathbf{r}_{jk} = \mathbf{z}_k - \boldsymbol{\eta}_{k,-j},
 \qquad
-\operatorname{BIC} = D + \log(n)\,\mathrm{edf}.
+\mathbf{r}_{jk} \mid \boldsymbol{\beta}_{jk}
+\sim N(\mathbf{X}_{jk}\boldsymbol{\beta}_{jk},
+       \phi_{jk}\mathbf{W}_{kk}^{-1}).
 $$
 
-- **Full models** use the response likelihood, $D = -2\ell(\hat{\boldsymbol{\beta}})$,
-  and total EDF.
-- **Local term updates** use a weighted working residual sum of squares for $D$
-  and the term's EDF.
+\bigskip
 
-EDF reflects the flexibility of the fitted model or term after regularization.
+:::: {.columns align=top totalwidth="\textwidth"}
+::: {.column width="43%"}
+
+**Penalized fit** (omit $j,k$)
+
+$$
+\begin{aligned}
+\mathbf{P}(\boldsymbol{\tau})
+  &= \sum_{\ell=1}^{L}\tau_\ell^{-1}\mathbf{K}_\ell, \\
+\mathbf{A} &= \mathbf{X}^{\top}\mathbf{W}\mathbf{X} + \mathbf{P}, \\
+\hat{\boldsymbol{\beta}}
+  &= \mathbf{A}^{-1}\mathbf{X}^{\top}\mathbf{W}\mathbf{r}, \\
+\mathbf{e} &= \mathbf{r} - \mathbf{X}\hat{\boldsymbol{\beta}}.
+\end{aligned}
+$$
+
+\medskip
+
+Working covariance: $\phi\mathbf{P}^{+}$ on the penalized subspace.
+
+:::
+::: {.column width="54%"}
+
+**Maximize exact local REML**
+\vspace*{-0.5ex}
+$$
+\begin{aligned}
+\ell_{\mathrm{R}}^{\mathrm{loc}}(\boldsymbol{\tau},\phi)
+  &= -\frac{n-q}{2}\log\phi \\
+  &\quad - \frac{\mathbf{e}^{\top}\mathbf{W}\mathbf{e}
+    + \hat{\boldsymbol{\beta}}^{\top}
+      \mathbf{P}\hat{\boldsymbol{\beta}}}{2\phi} \\
+  &\quad -\frac12\log|\mathbf{A}|
+    +\frac12\log|\mathbf{P}|_+ + C.
+\end{aligned}
+$$
+
+\medskip
+
+$q = \dim\ker(\mathbf{P})$, number of unpenalized fixed-effect components (after constraints).
+
+:::
+::::
+
+
+## Updating the Smoothing Parameters
+
+**Generalized Fellner--Schall updates**
+(Wood and Fasiolo, 2017):
+$$
+\tau_\ell^{[t+1]} =
+\tau_\ell^{[t]}
+\frac{
+  \hat{\boldsymbol{\beta}}^{\top}
+  \mathbf{K}_\ell\hat{\boldsymbol{\beta}}
+}{
+  \phi\left\{
+  \operatorname{tr}(\mathbf{P}^{+}\mathbf{K}_\ell)
+  - \operatorname{tr}(\mathbf{A}^{-1}\mathbf{K}_\ell)
+  \right\}
+},
+\quad \ell = 1,\ldots,L.
+$$
+
+Update the working scale parameter:
+$$
+\phi^{[t+1]} =
+\frac{
+  \mathbf{e}^{\top}\mathbf{W}\mathbf{e}
+  + \hat{\boldsymbol{\beta}}^{\top}
+    \mathbf{P}\hat{\boldsymbol{\beta}}
+}{n-q}.
+$$
+
+- One penalty: classical Schall update.
+- Multiple penalties: coupled smoothing parameter updates,
+  allowing for overlapping penalty matrices.
+- All right-hand-side quantities are evaluated at the
+  current parameter values.
+- Refresh working observations and weights, and cycle
+  through model terms and distribution parameters.
+
+
+## Local AIC and BIC
+
+\begingroup
+\normalsize
+\setlength{\parskip}{2pt}
+\setlength{\abovedisplayskip}{4pt}
+\setlength{\belowdisplayskip}{4pt}
+
+**Alternative to local REML**: frozen Gaussian working model.
+
+\smallskip
+
+**Minimize local GAIC** (profile the working scale):
+$$
+\operatorname{GAIC}_{\kappa}^{\mathrm{loc}}
+  (\boldsymbol{\tau}) =
+\underbrace{
+  n \log\left(\frac{\mathrm{RSS}(\boldsymbol{\tau})}{n}\right)
+}_{\text{lack of fit}}
++
+\underbrace{
+  \kappa\,\mathrm{edf}(\boldsymbol{\tau})
+}_{\text{model complexity}}.
+$$
+
+\medskip
+
+:::: {.columns align=top totalwidth="\textwidth"}
+::: {.column width="46%"}
+
+**Working fit** (omit $j,k$)
+
+Weighted residual sum of squares:
+$$
+\mathrm{RSS}(\boldsymbol{\tau}) = \mathbf{e}^{\top}\mathbf{W}\mathbf{e}.
+$$
+
+Effective degrees of freedom:
+$$
+\mathrm{edf}(\boldsymbol{\tau}) =
+\operatorname{tr}(\mathbf{A}^{-1}\mathbf{X}^{\top}\mathbf{W}\mathbf{X}).
+$$
+
+:::
+::: {.column width="51%"}
+
+**Smoothing selection**
+
+**AIC**: $\kappa = 2$; **BIC**: $\kappa = \log(n)$.
+
+- Optimize all $\boldsymbol{\tau}$ for the current term.
+- Refresh $\mathbf{z},\mathbf{W}$; cycle through terms
+  and distribution parameters.
+
+:::
+::::
+
+\medskip
+
+**Full-model GAIC**: original response log-likelihood and total EDF.
+
+\endgroup
 
 
 ## Joint Laplace REML
