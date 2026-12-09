@@ -897,7 +897,7 @@ and $p = p(\boldsymbol{\beta}\mid\boldsymbol{\tau})$ at fixed $\boldsymbol{\tau}
 \end{eqnarray*}
 
 Expected Hessians in **Fisher scoring** often improve stability:
-$\mathbf{W}_{kk} = -\mathrm{E}[\mathbf{H}^{\ell}_{kk}]$.
+$\mathbf{W}_{kk} = -\mathrm{E}(\mathbf{H}^{\ell}_{kk})$.
 
 
 ## Gaussian Location-Scale Example
