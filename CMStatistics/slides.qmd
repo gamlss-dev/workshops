@@ -1110,6 +1110,33 @@ $$
   $\ell_{\mathrm{R}}(\boldsymbol{\tau})$.
 
 
+## Inference
+
+**Gaussian posterior approximation** conditional on estimated
+smoothing variances:
+$$
+\boldsymbol{\beta} \mid \mathbf{y}, \hat{\boldsymbol{\tau}}
+\ \dot{\sim}\ \mathcal{N}\!\left(
+  \hat{\boldsymbol{\beta}},
+  \mathbf{A}(\hat{\boldsymbol{\tau}})^{-1}
+\right).
+$$
+
+- **Joint covariance**: the full penalized Hessian accounts for
+  dependence across model terms and distributional parameters.
+- **Coefficient and effect inference**: approximate Wald tests
+  and pointwise credible intervals.
+- **Derived quantities**: joint posterior draws propagate uncertainty
+  to conditional quantiles, moments and event probabilities.
+- **Smoothing uncertainty**: covariance corrections or joint posterior
+  sampling can account for uncertainty in $\boldsymbol{\tau}$.
+
+\medskip
+
+**Prediction**: posterior predictive distributions incorporate both
+parameter uncertainty and response variability.
+
+
 ## Installation
 
 \vspace*{3ex}
