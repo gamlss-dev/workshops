@@ -944,7 +944,7 @@ $$
 :::: {.columns align=top totalwidth="\textwidth"}
 ::: {.column width="43%"}
 
-**Penalized fit** (omit $j,k$)
+**Penalized fit** ($j,k$ omitted)
 
 $$
 \begin{aligned}
@@ -1020,72 +1020,43 @@ $$
   allowing for overlapping penalty matrices.
 - All right-hand-side quantities are evaluated at the
   current parameter values.
-- Refresh working observations and weights, and cycle
-  through model terms and distribution parameters.
+
+\medskip
+
+Refresh working $\mathbf{z}_k$ and $\mathbf{W}_{kk}$, and cycle through $f_{jk}( \cdot )$ and $\theta_k$.
 
 
 ## Local AIC and BIC
 
-\begingroup
-\normalsize
-\setlength{\parskip}{2pt}
-\setlength{\abovedisplayskip}{4pt}
-\setlength{\belowdisplayskip}{4pt}
-
-**Alternative to local REML**: frozen Gaussian working model.
-
-\smallskip
-
-**Minimize local GAIC** (profile the working scale):
+Frozen Gaussian working model: **profile the scale and minimize**
 $$
-\operatorname{GAIC}_{\kappa}^{\mathrm{loc}}
-  (\boldsymbol{\tau}) =
+\operatorname{GAIC}_{K}^{\mathrm{loc}}(\boldsymbol{\tau}) =
 \underbrace{
-  n \log\left(\frac{\mathrm{RSS}(\boldsymbol{\tau})}{n}\right)
+  n \cdot \log\left(\frac{\mathrm{RSS}(\boldsymbol{\tau})}{n}\right)
 }_{\text{lack of fit}}
 +
 \underbrace{
-  \kappa\,\mathrm{edf}(\boldsymbol{\tau})
-}_{\text{model complexity}}.
+  K \cdot \mathrm{edf}(\boldsymbol{\tau}).
+  \vphantom{\log\left(\frac{\mathrm{RSS}(\boldsymbol{\tau})}{n}\right)}
+}_{\text{model complexity}}
 $$
+\textbf{Working fit} ($j,k$ omitted)
+
+- Weighted residual sum of squares: $\mathrm{RSS}(\boldsymbol{\tau}) =
+    \mathbf{e}^{\top}\mathbf{W}\mathbf{e}$.
+- Effective degrees of freedom: $\mathrm{edf}(\boldsymbol{\tau}) =
+    \operatorname{tr}(\mathbf{A}^{-1}\mathbf{X}^{\top}\mathbf{W}\mathbf{X})$.
+
+- \textbf{AIC} $K = 2$, \textbf{BIC} $K = \log(n)$.
 
 \medskip
 
-:::: {.columns align=top totalwidth="\textwidth"}
-::: {.column width="46%"}
-
-**Working fit** (omit $j,k$)
-
-Weighted residual sum of squares:
-$$
-\mathrm{RSS}(\boldsymbol{\tau}) = \mathbf{e}^{\top}\mathbf{W}\mathbf{e}.
-$$
-
-Effective degrees of freedom:
-$$
-\mathrm{edf}(\boldsymbol{\tau}) =
-\operatorname{tr}(\mathbf{A}^{-1}\mathbf{X}^{\top}\mathbf{W}\mathbf{X}).
-$$
-
-:::
-::: {.column width="51%"}
-
-**Smoothing selection**
-
-**AIC**: $\kappa = 2$; **BIC**: $\kappa = \log(n)$.
-
-- Optimize all $\boldsymbol{\tau}$ for the current term.
-- Refresh $\mathbf{z},\mathbf{W}$; cycle through terms
-  and distribution parameters.
-
-:::
-::::
+Optimize all $\boldsymbol{\tau}$, refresh working $\mathbf{z}_k$ and $\mathbf{W}_{kk}$, and cycle
+through $f_{jk}( \cdot )$ and $\theta_k$.
 
 \medskip
 
-**Full-model GAIC**: original response log-likelihood and total EDF.
-
-\endgroup
+\textbf{Full-model GAIC}: original response log-likelihood and total EDF.
 
 
 ## Joint Laplace REML
@@ -1108,6 +1079,57 @@ $$
   $(\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}},\boldsymbol{\tau})$,
   retaining cross-parameter derivatives.
 - The determinant term accounts for the width around the joint mode.
+
+
+## Joint Laplace REML
+
+**Joint penalized fit** (Wood, Pya and Säfken, 2016)
+$$
+\mathbf{P}(\boldsymbol{\tau}) =
+\operatorname{blockdiag}_{k,j}\{
+\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})\},
+\qquad
+\ell_p(\boldsymbol{\beta};\boldsymbol{\tau}) =
+\ell(\boldsymbol{\beta}) -
+\tfrac12\boldsymbol{\beta}^{\top}
+\mathbf{P}(\boldsymbol{\tau})\boldsymbol{\beta}.
+$$
+
+**Integrate out all coefficients** (flat priors on unpenalized components):
+$$
+\ell_{\mathrm{R}}(\boldsymbol{\tau}) =
+\log \int \exp\{\ell_p(\boldsymbol{\beta};\boldsymbol{\tau})\}
+|\mathbf{P}(\boldsymbol{\tau})|_+^{1/2}
+\,\mathrm{d}\boldsymbol{\beta} + C.
+$$
+
+**Maximize the Laplace approximation**
+$$
+\ell_{\mathrm{R}}(\boldsymbol{\tau}) \approx
+\underbrace{\ell(\hat{\boldsymbol{\beta}}(\boldsymbol{\tau}))}
+_{\text{fit}}
+-\underbrace{\tfrac12
+\hat{\boldsymbol{\beta}}(\boldsymbol{\tau})^\top
+\mathbf{P}(\boldsymbol{\tau})
+\hat{\boldsymbol{\beta}}(\boldsymbol{\tau})}
+_{\text{penalty}}
+-\underbrace{\tfrac12\log|\mathbf{A}(\boldsymbol{\tau})|}
+_{\text{joint curvature}}
++\underbrace{\tfrac12\log|\mathbf{P}(\boldsymbol{\tau})|_+}
+_{\text{prior normalization}} + \,\,C.
+$$
+
+- Inner: $\hat{\boldsymbol{\beta}}(\boldsymbol{\tau}) =
+  \arg\max_{\boldsymbol{\beta}}
+  \ell_p(\boldsymbol{\beta};\boldsymbol{\tau})$.
+- $\mathbf{A}(\boldsymbol{\tau}) =
+  -\nabla_{\boldsymbol{\beta}}^2
+  \ell_p(\boldsymbol{\beta};\boldsymbol{\tau})$
+  evaluated at $\boldsymbol{\beta} =
+  \hat{\boldsymbol{\beta}}(\boldsymbol{\tau})$,
+  including all cross derivatives.
+- Outer: joint optimization of
+  $\ell_{\mathrm{R}}(\boldsymbol{\tau})$.
 
 
 ## Installation
