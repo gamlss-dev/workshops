@@ -1061,28 +1061,6 @@ through $f_{jk}( \cdot )$ and $\theta_k$.
 
 ## Joint Laplace REML
 
-For basis terms with quadratic penalties, obtain the joint coefficient mode
-$\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}}$ for each $\boldsymbol{\tau}$
-and maximize
-$$
-\ell_{\mathrm{R}}(\boldsymbol{\tau}) \approx
-\underbrace{\ell(\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}})
-+ \log p(\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}}\mid\boldsymbol{\tau})}_{\text{density + links + terms + prior}}
--
-\underbrace{\frac12\log|-\mathbf{H}|}_{\text{joint curvature}} + C.
-$$
-
-- $p(\boldsymbol{\beta}\mid\boldsymbol{\tau}) =
-  \prod_{k,j}d_{\boldsymbol{\beta}_{jk}}(\boldsymbol{\beta}_{jk}\mid\boldsymbol{\tau}_{jk})$
-  includes the Gaussian normalizing factors.
-- Evaluate the **full observed coefficient Hessian** $\mathbf{H}$ at
-  $(\hat{\boldsymbol{\beta}}_{\boldsymbol{\tau}},\boldsymbol{\tau})$,
-  retaining cross-parameter derivatives.
-- The determinant term accounts for the width around the joint mode.
-
-
-## Joint Laplace REML
-
 **Joint penalized fit** (Wood, Pya and Säfken, 2016)
 $$
 \mathbf{P}(\boldsymbol{\tau}) =
