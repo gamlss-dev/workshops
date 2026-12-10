@@ -155,7 +155,7 @@ install.packages("topmodels",
 
 
 
-## What is a Regression Model?
+## What is a regression model?
 
 Given $n$ observations $(\mathbf{x}_i, y_i)$, $i = 1, \ldots, n$,
 classical regression focuses on relating the conditional mean
@@ -178,7 +178,7 @@ The conditional mean is only **one** feature of the conditional
 response distribution.
 
 
-## Regression Beyond the Mean
+## Regression beyond the mean
 
 **Classical linear model**:
 
@@ -234,7 +234,7 @@ plot_fit(m)
 ::::
 
 
-## Regression Beyond the Mean
+## Regression beyond the mean
 
 **Additive model with a flexible mean**:
 
@@ -271,7 +271,7 @@ plot_fit(m)
 ::::
 
 
-## Regression Beyond the Mean
+## Regression beyond the mean
 
 **Location-scale model**:
 
@@ -305,7 +305,7 @@ plot_fit(m)
 ::::
 
 
-## Scientific Targets Beyond the Mean
+## Scientific targets beyond the mean
 
 For a response $Y$ and covariates $\mathbf{x}$, scientific interest may concern:
 
@@ -322,7 +322,7 @@ Each target is a function of the conditional distribution. Distribution choice a
 parameter predictors determine which changes the model can represent.
 
 
-## Equal Means, Different Tail Probabilities
+## Equal means, different tail probabilities
 
 ```{r}
 #| label: plot-same-mean
@@ -384,7 +384,7 @@ legend("topright",
 - but their probabilities of exceeding 15 differ by a factor of `r round(p[2] / p[1])`.
 
 
-## Model Specification
+## Model specification
 
 Any parameter of a population distribution $F( \cdot )$ may be
 modeled by explanatory variables
@@ -443,7 +443,7 @@ $$
 - $s_{jk}( \cdot )$: Model terms of one or more variables.
 
 
-## Model Terms $s_{jk}( \cdot )$
+## Model terms $s_{jk}( \cdot )$
 
 :::: {.columns}
 
@@ -946,7 +946,7 @@ $$ \alpha\left( \boldsymbol{\beta}_{jk}^{\star} | \boldsymbol{\beta}_{jk}^{[t]}\
 Other sampling schemes, e.g., slice sampling, NUTS, t-walk, ...
 
 
-## Lego Bricks
+## Lego bricks
 
 For constructing estimation algorithms the following building blocks are needed:
 
@@ -971,7 +971,7 @@ For derivative based algorithms, the likelihood provides:
   including cross derivatives for $k \ne m$.
 
 
-## Combining the Bricks
+## Combining the bricks
 
 **Density and links**: $\ell_i = \log f_y(y_i; \boldsymbol{\theta}_i)$,
 $\theta_{ik} = g_k^{-1}(\eta_{ik})$.
@@ -1005,7 +1005,7 @@ Expected Hessians in **Fisher scoring** often improve stability:
 $\mathbf{W}_{kk} = -\text{E}(\mathbf{H}^{\ell}_{kk})$.
 
 
-## Gaussian Location-Scale Example
+## Gaussian location-scale example
 
 **Density**: $Y_i \mid \mathbf{x}_i \sim N(\mu_i,\sigma_i^2)$.
 With residual $r_i = y_i - \mu_i$,
@@ -1033,7 +1033,7 @@ u_{i\sigma}^{\ell} = \frac{r_i^2}{\sigma_i^2} - 1, \\
 **Fisher scoring** uses $\mathbf{W}_{\sigma\sigma} = 2\mathbf{I}_n$.
 
 
-## Estimating the Smoothing Parameters
+## Estimating the smoothing parameters
 
 **Frozen Gaussian working model**: fix other terms, $\mathbf{z}_k$ and $\mathbf{W}_{kk}$.
 $$
@@ -1091,7 +1091,7 @@ $q = \dim\ker(\mathbf{P})$, number of unpenalized fixed-effect components (after
 ::::
 
 
-## Updating the Smoothing Parameters
+## Updating the smoothing parameters
 
 **Generalized Fellner--Schall updates**
 (Wood and Fasiolo, 2017)
@@ -1243,7 +1243,7 @@ parameter uncertainty and response variability.
 
 
 
-## Software Design
+## Software design
 
 \bigskip
 
@@ -1262,7 +1262,7 @@ parameter uncertainty and response variability.
 \end{center}
 
 
-## Main Function
+## Main function
 
 \vspace*{3ex}
 
@@ -1281,6 +1281,684 @@ gamlss2(formula, data, family = Normal,
 - **Exchangeable fitting engine** (`RS()`, `gamlss2_control()`).
 - **Scales to large data** (`binning = TRUE`).
 - **Improved prediction** and post-estimation tools (\pkg{topmodels}).
+
+## Illustration: Goals in the 2018 FIFA World Cup
+
+**Response:** Poisson models (with log link) for the goals scored by the two teams in all 64 matches of the 2018 FIFA World Cup.
+
+**Covariates:** Basic match information and prediction of team (log-)abilities (based on bookmakers odds).
+
+\medskip
+
+```{r fifa-data}
+data("FIFA2018", package = "distributions3")
+fifa_gr <- subset(FIFA2018, stage == "group")
+fifa_ko <- subset(FIFA2018, stage == "knockout")
+fin <- tail(FIFA2018, 2)
+tail(fifa_ko, 4)
+```
+
+## Illustration: Goals in the 2018 FIFA World Cup
+
+**Basic model:** GLM for number of goals explained by ability difference.
+
+$\displaystyle \log(\hat \lambda_i) = \hat \beta_0 + \hat \beta_1 \cdot \text{difference}_i$
+
+\medskip
+
+```{r poisson}
+m1 <- gamlss2(goals ~ difference, data = fifa_gr, family = Poisson)
+m1
+```
+
+## Illustration: Goals in the 2018 FIFA World Cup
+
+```{r poisson-plot}
+plot(m1)
+```
+
+## Illustration: Goals in the 2018 FIFA World Cup
+
+```{r poisson-summary}
+summary(m1)
+```
+
+## Illustration: Goals in the 2018 FIFA World Cup
+
+**Flexible model:** GAM with two (potentially) nonlinear terms.
+
+- Ability differences (as before)
+- Absolute ability (in addition).
+
+\medskip
+
+```{r spoisson}
+m2 <- gamlss2(goals ~ s(difference) + s(logability), data = fifa_gr,
+  family = Poisson)
+```
+
+
+## Illustration: Goals in the 2018 FIFA World Cup
+
+```{r spoisson-plot}
+#| fig-width: 10
+#| out-width: 100%
+plot(m2)
+```
+
+## Probabilistic forecasting
+
+**Idea:** Predict the full parameter vector $\hat{\boldsymbol{\theta}_i}$ for
+each observation $i$ which fully characterizes the probability distribution.
+
+\medskip
+
+**Quantities of interest:**
+
+- _Moments:_ $\text{E}(y_i)$, $\text{Var}(y_i)$, \dots
+- _Density:_ $f(y_i | \boldsymbol{\theta}_{i})$.
+- _Quantiles:_ $F^{-1}(\alpha | \boldsymbol{\theta}_{i})$.
+- _Residuals, scores, \dots_
+
+
+## Probabilistic forecasting
+
+**In R:** Use probability distribution objects from package `distributions3`.
+
+\medskip
+
+**In fact:** The same distribution objects can be used as `family` specifications
+for estimating the `gamlss2()` models.
+
+\medskip
+
+\textbf{Example:} 2018 FIFA World Cup final forecast.
+
+```{r predict}
+fin$dist1 <- predict(m1, newdata = fin)
+fin$dist2 <- predict(m2, newdata = fin)
+fin
+```
+
+## Probabilistic forecasting
+
+**Quantities of interest:** Means, quantiles, probabilities.
+
+```{r mean-pdf}
+mean(fin$dist1)
+quantile(fin$dist1, 0.8)
+p1 <- pdf(fin$dist1, 0:5)
+p1
+```
+
+## Probabilistic forecasting
+
+**Visualization:**
+
+```{r pdf-barplot}
+#| fig-height: 5
+#| fig-width: 10
+#| out-width: 70%
+library("tinyplot")
+tinyplot(t(p1), type = "barplot", facet = "by",
+  yaxl = "%", legend = FALSE, theme = "clean2")
+```
+
+## Probabilistic forecasting
+
+**Convenience functionality:** `procast()` from `topmodels` provides probabilistic forecasts
+without the need to store the intermediate distribution objects explicitly.
+
+```{r topmodels}
+library("topmodels")
+procast(m1, newdata = fin, type = "pdf", at = 0:5)
+procast(m1, newdata = fin, type = "mean")
+procast(m1, newdata = fin, type = "quantile", at = 0.8)
+```
+
+
+## Goodness of fit: Scoring rules
+
+**Log-score:** Log-likelihood; basis for information criteria and classical inference.
+
+$\displaystyle\log f(y_i \mid \hat{\boldsymbol{\theta}}_i)$
+
+\medskip
+
+**(Continuous) ranked probability score:** Bounded alternative to log-score.
+
+$\displaystyle\int (F(z \mid \hat{\boldsymbol{\theta}}_i) - 1(z \ge y_i))^2 \text{d} z$
+
+\medskip
+
+**In R:** `proscore()` from `topmodels`.
+
+```{r proscore}
+proscore(m1, newdata = fifa_ko, type = c("logs", "crps", "mae", "mse"))
+proscore(m2, newdata = fifa_ko, type = c("logs", "crps", "mae", "mse"))
+```
+
+
+## Goodness of fit: Residuals
+
+**Probability integral transform:** $\displaystyle u_i = F(y_i \mid \hat{\boldsymbol{\theta}}_i)$.
+
+- Uniformly distributed if model correctly specified.
+- Uniquely defined for continuous distributions.
+- Otherwise consider uniform draw between $\displaystyle F(y_i - 1 \mid \hat{\boldsymbol{\theta}}_i)$ and $\displaystyle F(y_i \mid \hat{\boldsymbol{\theta}}_i)$.
+
+\medskip
+
+**(Randomized) quantile residuals:** $\Phi^{-1}(u_i)$.
+
+- Map to normal scale (from uniform).
+- More similar to residuals in classical linear regression.
+- More emphasis on deviations in the tails of the distribution.
+
+
+## Goodness of fit: Residuals
+
+**In R:** `proresiduals()` in `topmodels`.
+
+```{r proresiduals}
+proresiduals(m1, newdata = fin, type = "pit", nsim = 3)
+proresiduals(m1, newdata = fin, type = "quantile", nsim = 3)
+```
+
+\medskip
+
+**Also:** Other flavors are available as well.
+
+```{r pearsonresiduals}
+proresiduals(m1, newdata = fin, type = "pearson")
+```
+
+
+## Goodness of fit: Graphical assessment
+
+**Ideas:**
+
+- Use visualizations instead of just summing up scores.
+- Gain more insights graphically.
+- Reveal different types of model misspecification.
+
+\medskip
+
+**In R:**
+
+:::: {.columns}
+::: {.column width="0%"}
+:::
+::: {.column width="15%"}
+`rootogram()`  
+`pithist()`  
+`qqrplot()`  
+`wormplot()`  
+`reliagram()`
+:::
+::: {.column width="85%"}
+Rootograms of observed and fitted frequencies  
+PIT histograms  
+Q-Q plots for (randomized) quantile residuals  
+DetrendedQ-Q plots for (randomized) quantile residuals  
+(Extended) reliability diagrams
+:::
+::::
+
+
+## Goodness of fit: Graphical assessment
+
+**Ideas:** Illustrated for FIFA Poisson model.
+
+\medskip
+
+:::: {.columns}
+::: {.column width="0%"}
+:::
+::: {.column width="33%"}
+```{r fifa_goodness1a}
+#| echo: false
+#| fig-height: 2.3
+#| fig-width: 3.2
+#| out-width: 93%
+rootogram(m1, style = "standing", scale = "raw", fill = "darkgray", col = "black", fitted = TRUE, xlab = "Goals", confint = FALSE, expected = TRUE)
+```
+
+\medskip
+
+Marginal calibration:
+
+- Observed frequencies.
+- Compare: Expected.
+
+:::
+
+\pause
+
+::: {.column width="33%"}
+```{r fifa_goodness2}
+#| echo: false
+#| fig-height: 2.3
+#| fig-width: 3.2
+#| out-width: 93%
+set.seed(0)
+pithist(m1, type = "expected", scale = "uniform", fill = "darkgray", alpha = 1, col = "black",
+  confint = FALSE, simint = FALSE)
+```
+
+\medskip
+
+Probabilistic calibration:
+
+- Probability integral transform.
+- Compare: Uniform.
+:::
+
+\pause
+
+::: {.column width="33%"}
+```{r fifa_goodness3}
+#| echo: false
+#| fig-height: 2.3
+#| fig-width: 3.2
+#| out-width: 93%
+set.seed(0)
+pithist(m1, type = "expected", scale = "normal",
+  xlim = c(-3, 3), fill = "darkgray", col = "black", alpha = 1, xlab = "Randomized quantile residuals",
+  breaks = 14, confint = FALSE, simint = FALSE)
+```
+
+\medskip
+
+Probabilistic calibration:
+
+- (Randomized) quantile residuals.
+- Compare: Normal
+:::
+::::
+
+
+## Goodness of fit: Marginal calibration
+
+**Observed vs. expected frequencies:** Standing, with reference line.}%
+
+\medskip
+
+```{r rootogram1}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+observed <- table(FIFA2018$goals)
+expected <- m1 |>
+  procast(type = "density", at = 0:6) |>
+  colSums() |>
+  setNames(0:6)
+autoplot(rootogram(m1, plot = FALSE, style = "standing", scale = "raw", confint = FALSE, xlab = "Goals", ylab = "Frequency", main = "")) + 
+  scale_x_continuous(breaks = 0:6, expand = c(0.01, 0.01))
+```
+
+
+## Goodness of fit: Marginal calibration
+
+\textbf{$\sqrt{\text{Observed}}$ vs. $\sqrt{\text{expected}}$ frequencies:} Standing, with reference line.
+
+\medskip
+
+```{r rootogram2}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+autoplot(rootogram(m1, plot = FALSE, style = "standing", confint = FALSE, xlab = "Goals", main = "", ylim = c(-0.9, 7))) + 
+  scale_x_continuous(breaks = 0:6, expand = c(0.01, 0.01))
+```
+
+## Goodness of fit: Marginal calibration
+
+\textbf{$\sqrt{\text{Observed}}$ vs. $\sqrt{\text{expected}}$ frequencies:} Hanging.
+
+\medskip
+
+```{r rootogram3}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+autoplot(rootogram(m1, plot = FALSE, style = "hanging", confint = FALSE, xlab = "Goals", main = "", ylim = c(-0.9, 7))) + 
+  scale_x_continuous(breaks = 0:6, expand = c(0.01, 0.01))
+```
+
+## Goodness of fit: Marginal calibration
+
+\textbf{$\sqrt{\text{Observed}}$ vs. $\sqrt{\text{expected}}$ frequencies:} Hanging, with confidence interval.
+
+\medskip
+
+```{r rootogram4}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+autoplot(rootogram(m1, plot = FALSE, style = "hanging", confint = TRUE, xlab = "Goals", main = "", ylim = c(-0.9, 7))) + 
+  scale_x_continuous(breaks = 0:6, expand = c(0.01, 0.01))
+```
+
+
+## Goodness of fit: Marginal calibration
+
+**Rootogram:**
+
+- Frequencies on raw or square-root scale.
+- Hanging, standing, or suspended styled rootograms.
+
+\medskip
+
+**Overall:**
+
+- _Advantage:_ Scale of observations is natural, direct interpretation.
+- _Disadvantage:_ Needs to be compared with a combination of distributions.
+
+
+## Goodness of fit: Probabilistic calibration
+
+**PIT:** Randomization 1a.\phantom{R,q}
+
+\medskip
+
+```{r pithist1}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(3)
+pithist(m1, nsim = 1, type = "random", fill = "darkgray", col = "black", expected = FALSE, simint = FALSE, confint = FALSE, alpha = 1, ylim = c(NA, 1.788086), plot = "ggplot2")
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**PIT:** Randomization 1a, with reference line.\phantom{R,q}
+
+\medskip
+
+```{r pithist2}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(3)
+pithist(m1, nsim = 1, type = "random", fill = "darkgray", col = "black", expected = TRUE, simint = FALSE, confint = FALSE, alpha = 1, ylim = c(NA, 1.788086), ref_size = 1, plot = "ggplot2")
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**PIT:** Randomization 1a, with reference line and confidence interval.\phantom{R,q}
+
+\medskip
+
+```{r pithist3}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(3)
+pithist(m1, nsim = 1, type = "random", fill = "darkgray", col = "black", expected = TRUE, simint = FALSE, confint = TRUE, alpha = 1, ylim = c(NA, 1.788086), ref_size = 1, confint_size = 1, plot = "ggplot2")
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**PIT:** Randomization 1b.\phantom{R,q}
+
+\medskip
+
+```{r pithist4}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(2)
+pithist(m1, nsim = 1, type = "random", fill = "darkgray", col = "black", expected = TRUE, simint = FALSE, confint = TRUE, alpha = 1, ylim = c(NA, 1.788086), ref_size = 1, confint_size = 1, plot = "ggplot2")
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**PIT:** Randomization 1c.\phantom{R,q}
+
+\medskip
+
+```{r pithist5}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(5)
+pithist(m1, nsim = 1, type = "random", fill = "darkgray", col = "black", expected = TRUE, simint = FALSE, confint = TRUE, alpha = 1, ylim = c(NA, 1.788086), ref_size = 1, confint_size = 1, plot = "ggplot2")
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**PIT:** Randomization 1c, with simulation intervals.\phantom{R,q}
+
+\medskip
+
+```{r pithist6}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(5)
+pithist(m1, nsim = 1, type = "random", fill = "darkgray", col = "black", expected = TRUE, simint = TRUE, confint = TRUE, alpha = 1, ylim = c(NA, 1.788086), ref_size = 1, confint_size = 1, plot = "ggplot2")
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**PIT:** 10 random draws.\phantom{R,q}
+
+\medskip
+
+```{r pithist7}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(10)
+pithist(m1, nsim = 10, type = "random", fill = "darkgray", col = "black", alpha = 1, ylim = c(NA, 1.788086), ref_size = 1, confint_size = 1,  plot = "ggplot2")
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**PIT:** 100 random draws.\phantom{R,q}
+
+\medskip
+
+```{r pithist8}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(10)
+pithist(m1, nsim = 100, type = "random", fill = "darkgray", col = "black", alpha = 1, ylim = c(NA, 1.788086), ref_size = 1, confint_size = 1,  plot = "ggplot2")
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**PIT:** Expected.\phantom{R,q}
+
+\medskip
+
+```{r pithist9}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(10)
+pithist(m1, type = "expected", fill = "darkgray", col = "black", alpha = 1, ylim = c(NA, 1.788086), ref_size = 1, confint_size = 1,  plot = "ggplot2")
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**Randomized quantile residuals:** Expected.\phantom{R,q}
+
+\medskip
+
+```{r pithist10}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(1000)
+pithist(m1, breaks = seq(-5.5, 5.5, by = 0.5), simint = FALSE, nsim = 1000, type = "random", scale = "normal", xlim = c(-3.5, 3.5), fill = "darkgray", col = "black", alpha = 1, expected = FALSE, confint = FALSE,  plot = "ggplot2", ylim = c(NA, 0.515625))
+```
+
+## Goodness of fit: Probabilistic calibration
+
+**Randomized quantile residuals:** Expected, with reference.\phantom{R,q}
+
+\medskip
+
+```{r pithist11}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(1000)
+pithist(m1, breaks = seq(-5.5, 5.5, by = 0.5), simint = FALSE, nsim = 1000, type = "random", scale = "normal",
+  xlim = c(-3.5, 3.5), fill = "darkgray", col = "black", alpha = 1, ref_size = 1, confint_size = 1,
+  plot = "ggplot2", ylim = c(NA, 0.515625))
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**Observed vs. expected quantiles:** Q-Q plot.\phantom{R,q}
+
+\medskip
+
+```{r pithist12}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(3)
+qqrplot(m1, ref_linetype = 1, confint = "line", simint = FALSE)
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**Observed vs. expected quantiles:** Detrended Q-Q plot (worm plot).\phantom{R,q}
+
+\medskip
+
+```{r pithist13}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(3)
+wormplot(m1, ref_linetype = 1, confint = "line", simint = FALSE, ylim = c(-0.5, 0.5))
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**Observed vs. expected quantiles:** Worm plot with simulation intervals.\phantom{R,q}
+
+\medskip
+
+```{r pithist14}
+#| echo: false
+#| fig-height: 4.5
+#| fig-width: 6.3
+#| out-width: 60%
+set.seed(3)
+wormplot(m1, ref_linetype = 1, confint = "line", simint = TRUE, ylim = c(-0.5, 0.5))
+```
+
+
+## Goodness of fit: Probabilistic calibration
+
+**PIT histogram:**
+
+- Probability scale or transformed to normal scale.
+- Randomized or expected for discrete distributions.
+
+\medskip
+
+
+**Q-Q residuals plot:**
+
+- Normal or uniform scale.
+- Detrended Q-Q plot (worm plot).
+
+\medskip
+
+**Overall:**
+
+- _Advantage:_ Comparison with only one distribution (uniform or normal).
+- _Disadvantages:_ Scale is not so natural. May require randomization.
+
+
+## Goodness of fit: 2018 FIFA World Cup
+
+**For illustration:** Compare the well-fitting Poisson model with an inadequate heteroscedastic normal model.
+
+```{r normal}
+m3 <- gamlss2(goals ~ s(difference) | s(difference), data = fifa_gr,
+  family = Normal)
+```
+
+```{r all-graphics1}
+#| eval: false
+rootogram(m1)
+pithist(m1) 
+qqrplot(m1)
+wormplot(m1) 
+```
+
+```{r all-graphics3}
+#| eval: false
+rootogram(m3)
+pithist(m3) 
+qqrplot(m3)
+wormplot(m3) 
+```
+
+
+
+## Goodness of fit: 2018 FIFA World Cup
+
+```{r good-graphics}
+#| echo: false
+#| layout-ncol: 2
+#| fig-width: 7
+rootogram(m1)
+pithist(m1) 
+qqrplot(m1)
+wormplot(m1) 
+```
+
+
+## Goodness of fit: 2018 FIFA World Cup
+
+```{r bad-graphics}
+#| echo: false
+#| layout-ncol: 2
+#| fig-width: 7
+rootogram(m3)
+pithist(m3) 
+qqrplot(m3)
+wormplot(m3) 
+```
 
 
 ## References
@@ -1331,7 +2009,7 @@ gamlss2(formula, data, family = Normal,
 \endgroup
 
 
-## Tutorial 1: Fit a Distributional Model
+## Tutorial 1: Fit a distributional model
 
 **Goal**: Explain ozone levels, and their uncertainty, using
 the `airquality` data.
@@ -1371,7 +2049,7 @@ m <- gamlss2(f, data = air,
 **Bonus**: Estimate $\text{Pr}(\text{Ozone}>90)$ for a hot, calm day.
 
 
-## Tutorial 2: Write a New Family
+## Tutorial 2: Write a new family
 
 **Goal**: Implement the [hyperbolic-secant](https://en.wikipedia.org/wiki/Hyperbolic_secant_distribution) location--scale family.
 
@@ -1400,7 +2078,7 @@ $$
 \end{center}
 
 
-## Tutorial 3: Implement a Special Model Term
+## Tutorial 3: Implement a special model term
 
 **Goal**: Add a polynomial special model term for \pkg{gamlss2}.
 
@@ -1429,7 +2107,7 @@ special_predict.tutorial_poly_fitted <-
 4. `user()` is a registered hook
 
 
-## Tutorial 4: Count Regression for Severe Storms
+## Tutorial 4: Count regression for severe storms
 
 Install the \pkg{WeatherGermany} package.
 
@@ -1448,7 +2126,7 @@ The data includes weather data and is obtained from German meteorological statio
 provided by the Deutscher Wetterdienst (DWD, [https://www.dwd.de/](https://www.dwd.de/)).
 
 
-## Tutorial 4: Count Regression for Severe Storms
+## Tutorial 4: Count regression for severe storms
 
 Load required packages.
 
@@ -1473,7 +2151,7 @@ data("storms", package = "WeatherGermany")
 data("ElevationGermany", package = "WeatherGermany")
 ```
 
-## Tutorial 4: Count Regression for Severe Storms
+## Tutorial 4: Count regression for severe storms
 
 1. According to the Beaufort scale, severe storms occur from a wind speed of
    24.5-28.4 m/s.
