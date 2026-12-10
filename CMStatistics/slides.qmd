@@ -1211,21 +1211,21 @@ install.packages(
 
 ## Main Function
 
-\bigskip
+\vspace*{3ex}
 
 ```{r}
 #| eval: false
-gamlss2(formula, data, family = NO,
+gamlss2(formula, data, family = Normal,
         subset, na.action, weights, offset, start = NULL,
         control = gamlss2_control(...), ...)
 ```
 
-\bigskip
+\medskip\bigskip
 
 - **Modular design** for rapid extension.
 - **Flexible formulas** via \pkg{Formula} and \pkg{mgcv}.
-- **Extensible families** and **special model terms**.
-- **Exchangeable fitting engine** `RS()`, `gamlss2_control()`).
+- **Extensible families** (\pkg{distributions3}) and **special model terms**.
+- **Exchangeable fitting engine** (`RS()`, `gamlss2_control()`).
 - **Scales to large data** (`binning = TRUE`).
 - **Improved prediction** and post-estimation tools (\pkg{topmodels}).
 
@@ -1283,33 +1283,97 @@ gamlss2(formula, data, family = NO,
 **Goal**: Explain ozone levels, and their uncertainty, using
 the `airquality` data.
 
-\medskip
+\bigskip
 
 :::: {.columns}
 
-::: {.column width="50%"}
+::: {.column width="60%"}
 - Fit the same location--scale model using the `Normal` and `Gamma` distributions.
+
 - Compare AIC/BIC and inspect randomized quantile residuals.
+
 - At median wind speed, plot the fitted 5\%, 50\%, and 95\%
   ozone quantiles over temperature.
-
-\medskip
-
-**Bonus**: Estimate $\text{Pr}(\text{Ozone}>90)$ for a hot, calm day.
 :::
 
-::: {.column width="50%"}
+::: {.column width="40%"}
+\vspace*{-1.5ex}
 ```{r}
 #| eval: false
-air <- subset(airquality, !is.na(Ozone))
+air <- subset(airquality,
+  !is.na(Ozone))
 
-f <- Ozone ~ s(Temp) + s(Wind) | s(Temp)
+f <- Ozone ~ s(Temp) +
+  s(Wind) | s(Temp)
 
-m <- gamlss2(f, data = air, family = Gamma)
+m <- gamlss2(f, data = air,
+  family = Gamma)
 ```
 :::
 
 ::::
+
+\bigskip
+
+**Bonus**: Estimate $\text{Pr}(\text{Ozone}>90)$ for a hot, calm day.
+
+
+## Tutorial 2: Write a New Family
+
+**Goal**: Implement the [hyperbolic-secant](https://en.wikipedia.org/wiki/Hyperbolic_secant_distribution) location--scale family.
+
+$$
+f(y; \mu, \sigma) = \frac{1}{2\sigma\cosh(z)}, \quad
+F(y; \mu, \sigma) = \frac{2}{\pi}\arctan(\exp(z)), \quad
+z = \frac{\pi(y - \mu)}{2\sigma}.
+$$
+
+\medskip
+
+- Create a \pkg{distributions3} distribution with parmeters `mu` and `sigma`.
+
+- Write methods for `pdf()`, `cdf()` and `quantile()`.
+
+- Verify that the density integrates to one and that $F(Q(p)) = p$.
+
+- Create a family with `mu` (identity link), `sigma` (log link).
+
+- Simulate covariate-dependent location and scale, then fit `y ~ s(x) | s(x)`.
+
+\medskip
+
+\begin{center}
+\textbf{No derivatives required}!
+\end{center}
+
+
+## Tutorial 3: Implement a Special Model Term
+
+**Goal**: Add a polynomial special model term for \pkg{gamlss2}.
+
+\medskip
+
+Implement the three pieces of the special-term interface:
+
+\bigskip
+
+```{r}
+#| eval: false
+user <- function(x, degree = 2) { ... }
+special_fit.tutorial_poly <- function(x, z, w, ...) { ... }
+special_predict.tutorial_poly_fitted <-
+  function(x, data, se.fit = FALSE, ...) { ... }
+```
+
+\medskip\bigskip
+
+- Fit the current working response \code{z} using weights \code{w}.
+
+- Return centered \code{fitted.values}, \code{vcov}, and pointwise bands.
+
+- Simulate a cubic signal and test `gamlss2(y ~ user(x, degree = 3))`.
+
+- `user()` is a registered hook
 
 
 ## Thank You
