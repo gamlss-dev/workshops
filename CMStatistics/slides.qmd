@@ -52,15 +52,22 @@ theme_set(theme_minimal())
 
 ## Overview
 
+\vspace*{2ex}
+
 :::: {.columns}
 ::: {.column width="0%"}
 :::
 ::: {.column width="60%"}
 **Topics:**
 
+\medskip
+
 - Generalized additive models for location, scale, and shape.
+
 - Probabilistic forecasting and assessments.
+
 - Software implementation.
+
 - Self-paced tasks.
 
 \bigskip
@@ -70,6 +77,7 @@ theme_set(theme_minimal())
 ::: {.column width="5%"}
 :::
 ::: {.column width="30%"}
+\vspace*{3ex}
 ```{r qrcode}
 #| echo: false
 #| fig-height: 6
@@ -1937,12 +1945,20 @@ wormplot(m3)
 
 ## Goodness of fit: 2018 FIFA World Cup
 
-```{r good-graphics}
+```{r good-graphics1}
 #| echo: false
 #| layout-ncol: 2
 #| fig-width: 7
 rootogram(m1)
 pithist(m1) 
+```
+
+## Goodness of fit: 2018 FIFA World Cup
+
+```{r good-graphics2}
+#| echo: false
+#| layout-ncol: 2
+#| fig-width: 7
 qqrplot(m1)
 wormplot(m1) 
 ```
@@ -1950,12 +1966,20 @@ wormplot(m1)
 
 ## Goodness of fit: 2018 FIFA World Cup
 
-```{r bad-graphics}
+```{r bad-graphics1}
 #| echo: false
 #| layout-ncol: 2
 #| fig-width: 7
 rootogram(m3)
 pithist(m3) 
+```
+
+## Goodness of fit: 2018 FIFA World Cup
+
+```{r bad-graphics2}
+#| echo: false
+#| layout-ncol: 2
+#| fig-width: 7
 qqrplot(m3)
 wormplot(m3) 
 ```
