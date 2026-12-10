@@ -49,6 +49,62 @@ set.seed(403)
 suppressPackageStartupMessages(library("gamlss2"))
 ```
 
+## Overview
+
+- Required packages and installation.
+
+- Introduction to the GAMLSS model class.
+
+- Estimation and Inference.
+
+- Distributions using \pkg{distributions3}.
+
+- Distributional regression with \pkg{gamlss2}
+
+- Forecasting and assessment with \pkg{topmodels}.
+
+- Tutorials.
+
+
+## Required Packages
+
+Manipulate probability distributions using S3 objects and methods.
+
+\medskip
+
+```{r}
+#| label: distributions3-install
+#| eval: false
+install.packages('distributions3',
+  repos = c("https://zeileis.r-universe.dev",
+            "https://cloud.r-project.org"))
+```
+
+\bigskip\bigskip
+
+Next generation infrastructure for GAMLSS.
+
+\medskip
+
+```{r}
+#| label: gamlss2-install
+#| eval: false
+install.packages("gamlss2",
+  repos = c("https://gamlss-dev.R-universe.dev",
+            "https://cloud.R-project.org"))
+```
+
+\bigskip\bigskip
+
+Plotting graphical evaluation tools for probabilistic models
+
+```{r}
+#| label: topmodels-install
+#| eval: false
+install.packages('topmodels', repos = c("https://zeileis.r-universe.dev",
+                                        "https://cloud.r-project.org"))
+```
+
 
 ## What is a Regression Model?
 
@@ -1177,13 +1233,13 @@ install.packages(
 
 \medskip
 
-<https://github.com/gamlss-dev/gamlss2>
+[https://github.com/gamlss-dev/gamlss2](https://github.com/gamlss-dev/gamlss2)
 
 :::
 
 ::: {.column width="24%"}
 ```{=latex}
-\hspace*{-7ex}\includegraphics[width=1\linewidth]{figures/gamlss2_sticker.png}
+\hspace*{-2ex}\includegraphics[width=1\linewidth]{figures/gamlss2_sticker.png}
 ```
 :::
 
