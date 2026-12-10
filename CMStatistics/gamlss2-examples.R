@@ -1,4 +1,11 @@
 library("gamlss2")
+library("gamlss.dist")
+library("topmodels")
+library("WeatherGermany")
+library("stars")
+
+data("storms", package = "WeatherGermany")
+data("ElevationGermany", package = "WeatherGermany")
 
 ## -------------------------------------------------------------------
 ## Task 1: Analyze data with a distributional regression model
@@ -10,8 +17,8 @@ air <- subset(airquality, complete.cases(Ozone, Temp, Wind))
 ## predictors for the two distribution parameters.
 f <- Ozone ~ s(Temp) + s(Wind) | s(Temp)
 
-m_NO <- gamlss2(f, data = air, family = NO)
-m_GA <- gamlss2(f, data = air, family = GA)
+m_NO <- gamlss2(f, data = air, family = Normal)
+m_GA <- gamlss2(f, data = air, family = Gamma)
 
 model_comparison <- data.frame(
   model = c("Normal", "Gamma"),
@@ -23,16 +30,17 @@ print(model_comparison)
 ## Check quantile residuals.
 plot(m_GA, which = "resid")
 
+## with topmodels
+rootogram(m_GA)
+wormplot(m_GA)
+
 ## Conditional quantiles over temperature, holding wind fixed.
 nd <- data.frame(
   Temp = seq(min(air$Temp), max(air$Temp), length.out = 100),
   Wind = median(air$Wind)
 )
-q <- quantile(
-  m_GA,
-  newdata = nd,
-  probs = c(0.05, 0.5, 0.95)
-)
+nd$dist <- predict(m_GA, newdata = nd)
+nd$q <- quantile(nd$dist, probs = c(0.05, 0.5, 0.95))
 
 plot(
   Ozone ~ Temp,
@@ -44,7 +52,7 @@ plot(
 )
 matlines(
   nd$Temp,
-  q,
+  nd$q,
   lwd = 2,
   lty = c(2, 1, 2),
   col = 4
@@ -52,8 +60,8 @@ matlines(
 
 ## Probabilities.
 nd_hot <- data.frame(Temp = c(70, 80, 90), Wind = min(air$Wind))
-par_hot <- predict(m_GA, newdata = nd_hot)
-pr_hot <- 1 - family(m_GA)$cdf(par_hot, y = 90)
+dist_hot <- predict(m_GA, newdata = nd_hot)
+pr_hot <- 1 - cdf(dist_hot, 90)
 print(data.frame(nd_hot, Pr_Ozone_above_90 = pr_hot))
 
 
@@ -61,102 +69,149 @@ print(data.frame(nd_hot, Pr_Ozone_above_90 = pr_hot))
 ## Task 2: Write a new response family
 ## -------------------------------------------------------------------
 
-## Hyperbolic-secant location-scale family. Here sigma is the standard
+## Hyperbolic-secant location-scale distribution. Here sigma is the standard
 ## deviation. Analytical score and Hessian functions are deliberately
-## omitted: gamlss2 constructs numerical derivatives for us.
-HS <- function(...) {
-  log_cosh <- function(x) {
-    abs(x) + log1p(exp(-2 * abs(x))) - log(2)
-  }
-
-  fam <- list(
-    family = "Hyperbolic Secant",
-    names = c("mu", "sigma"),
-    links = c(mu = "identity", sigma = "log"),
-
-    pdf = function(par, y, log = FALSE, ...) {
-      z <- pi * (y - par$mu) / (2 * par$sigma)
-      log_pdf <- -log(2 * par$sigma) - log_cosh(z)
-      if(log) log_pdf else exp(log_pdf)
-    },
-
-    cdf = function(par, y, lower.tail = TRUE, log.p = FALSE, ...) {
-      z <- pi * (y - par$mu) / (2 * par$sigma)
-      p <- ifelse(
-        z < 0,
-        2 / pi * atan(exp(z)),
-        1 - 2 / pi * atan(exp(-z))
-      )
-      if(!lower.tail) p <- 1 - p
-      if(log.p) log(p) else p
-    },
-
-    quantile = function(par, p, lower.tail = TRUE, log.p = FALSE, ...) {
-      if(log.p) p <- exp(p)
-      if(!lower.tail) p <- 1 - p
-      par$mu + 2 * par$sigma / pi * log(tan(pi * p / 2))
-    },
-
-    random = function(par, n, ...) {
-      p <- runif(n)
-      par$mu + 2 * par$sigma / pi * log(tan(pi * p / 2))
-    },
-
-    support = c(-Inf, Inf),
-    mean = function(par, ...) par$mu,
-    variance = function(par, ...) par$sigma^2,
-
-    initialize = list(
-      mu = function(y, ...) rep(median(y), length(y)),
-      sigma = function(y, ...) rep(sd(y), length(y))
-    ),
-
-    valid.response = function(x) is.numeric(x) && all(is.finite(x))
-  )
-
-  class(fam) <- "gamlss2.family"
-  fam
+## omitted: distributions3 constructs numerical derivatives for us.
+HyperbolicSecant <- function(mu = 0, sigma = 1)
+{
+  if(!is.numeric(mu)) 
+    mu <- as.numeric(mu)
+  if(!is.numeric(sigma)) 
+    sigma <- as.numeric(sigma)
+  stopifnot(`parameter lengths do not match (only scalars are allowed to be recycled)` = length(mu) == length(sigma) | length(mu) == 1 | length(sigma) == 1, 
+    `parameter 'sigma' must be in [0, Inf]` = all(sigma >= 0, na.rm = TRUE))
+  d <- data.frame(mu = mu, sigma = sigma)
+  class(d) <- c("HyperbolicSecant", "distribution")
+  d
 }
 
-## Check the distribution functions before fitting a model.
-hs <- HS()
+log_cosh <- function(x) {
+  abs(x) + log1p(exp(-2 * abs(x))) - log(2)
+}
+
+dHyperbolicSecant <- function(par, y, log = FALSE, ...) {
+  z <- pi * (y - par$mu) / (2 * par$sigma)
+  log_pdf <- -log(2 * par$sigma) - log_cosh(z)
+  if(log) log_pdf else exp(log_pdf)
+}
+
+pHyperbolicSecant <- function(par, y, lower.tail = TRUE, log.p = FALSE, ...) {
+  z <- pi * (y - par$mu) / (2 * par$sigma)
+  p <- ifelse(
+    z < 0,
+    2 / pi * atan(exp(z)),
+    1 - 2 / pi * atan(exp(-z))
+  )
+  if(!lower.tail) p <- 1 - p
+  if(log.p) log(p) else p
+}
+
+qHyperbolicSecant <- function(par, p, lower.tail = TRUE, log.p = FALSE, ...) {
+  if(log.p) p <- exp(p)
+  if(!lower.tail) p <- 1 - p
+  par$mu + 2 * par$sigma / pi * log(tan(pi * p / 2))
+}
+
+rHyperbolicSecant <- function(par, n, ...) {
+  p <- runif(n)
+  par$mu + 2 * par$sigma / pi * log(tan(pi * p / 2))
+}
+
+pdf.HyperbolicSecant <- function(d, x, drop = TRUE, elementwise = NULL, ...) 
+{
+  FUN <- function(at, d) dHyperbolicSecant(d, y = at, ...)
+  apply_dpqr(d = d, FUN = FUN, at = x, type = "density",
+    drop = drop, elementwise = elementwise)
+}
+
+cdf.HyperbolicSecant <- function(d, x, drop = TRUE, elementwise = NULL, ...) 
+{
+  FUN <- function(at, d) pHyperbolicSecant(d, y = at, ...)
+  apply_dpqr(d = d, FUN = FUN, at = x, type = "probability", 
+    drop = drop, elementwise = elementwise)
+}
+
+quantile.HyperbolicSecant <- function(x, probs, drop = TRUE,
+  elementwise = NULL, ...) 
+{
+  FUN <- function(at, d) qHyperbolicSecant(d, p = at, ...)
+  apply_dpqr(d = x, FUN = FUN, at = probs, type = "quantile", 
+    drop = drop, elementwise = elementwise)
+}
+
+random.HyperbolicSecant <- function(x, n = 1L, drop = TRUE, ...) 
+{
+  FUN <- function(at, d) rHyperbolicSecant(d, n = at, ...)
+  apply_dpqr(d = x, FUN = FUN, at = n, type = "random", drop = drop)
+}
+
+mean.HyperbolicSecant <- function(x, ...) setNames(x$mu, names(x))
+variance.HyperbolicSecant <- function(x, ...) setNames(x$sigma^2, names(x))
+
+support.HyperbolicSecant <- function(d, drop = TRUE, ...) 
+{
+  min <- rep(-Inf, length(d))
+  max <- rep(Inf, length(d))
+  make_support(min, max, d, drop = drop)
+}
+
+family.HyperbolicSecant <- function(object, links = NULL, initialize = NULL, ...) 
+{
+  if(is.null(links)) 
+    links <- c(mu = "identity", sigma = "log")
+  if(is.null(initialize)) {
+    initialize <- list(mu = function(y, ...) y/2 + mean(y)/2, 
+      sigma = function(y, ...) 0 * y + sd(y))
+  }
+  if(isFALSE(initialize)) 
+    initialize <- NULL
+  NextMethod(object, links = links, initialize = initialize,
+    valid_response = function(x) is.numeric(x) && all(is.finite(x)), ...)
+}
 
 normalizing_constant <- integrate(
-  function(y) hs$pdf(list(mu = 0, sigma = 1), y),
+  function(y) dHyperbolicSecant(list(mu = 0, sigma = 1), y),
   lower = -Inf,
   upper = Inf
 )$value
 
 p_check <- seq(0.01, 0.99, length.out = 99)
-q_check <- hs$quantile(list(mu = 0.4, sigma = 1.3), p_check)
-p_back <- hs$cdf(list(mu = 0.4, sigma = 1.3), q_check)
+q_check <- qHyperbolicSecant(list(mu = 0.4, sigma = 1.3), p_check)
+p_back <- pHyperbolicSecant(list(mu = 0.4, sigma = 1.3), q_check)
 
 plot(p_back, p_check)
 abline(0, 1)
 
 ## Simulate a response whose location and scale both depend on x.
 set.seed(1328)
+
 n <- 300
 x <- runif(n, -2, 2)
-mu <- 0.5 + sin(pi * x / 2)
-sigma <- exp(-0.5 + 0.3 * x)
-y <- hs$random(list(mu = mu, sigma = sigma), n)
-d <- data.frame(y = y, x = x)
+
+dist <- HyperbolicSecant(
+  mu = 10 + 2 * sin(pi * x / 2),
+  sigma = exp(-0.5 + 0.3 * x)
+)
+
+y <- random(dist, 1)
+
+d <- data.frame(x = x, y = y)
 
 m <- gamlss2(
   y ~ s(x) | s(x),
   data = d,
-  family = HS
+  family = HyperbolicSecant,
+  criterion = "bic"
 )
 
 nd <- data.frame(x = seq(-2, 2, length.out = 80))
-par <- predict(m, newdata = nd)
-q <- quantile(m, newdata = nd, probs = seq(0.01, 0.99, by = 0.01))
+nd$dist <- predict(m, newdata = nd)
+nd$q <- quantile(nd$dist, probs = seq(0.01, 0.99, by = 0.01))
 
 plot(x, y)
-matlines(nd$x, q, lwd = 2, lty = 1,
+matlines(nd$x, nd$q, lwd = 2, lty = 1,
   col = adjustcolor(4, 0.3))
-lines(nd$x, mean(m, newdata = nd), lwd = 2)
+lines(nd$x, mean(nd$dist), lwd = 2)
 
 
 ## -------------------------------------------------------------------
@@ -234,7 +289,7 @@ d <- data.frame(y = y, x = x)
 m <- gamlss2(
   y ~ user(x, degree = 3),
   data = d,
-  family = NO
+  family = Normal
 )
 
 coef(m, full = TRUE)
@@ -243,5 +298,66 @@ plot(m)
 nd <- data.frame(x = seq(-1, 1, length.out = 100))
 
 plot(x, y)
-lines(nd$x, mean(m, newdata = nd), col = 4, lwd = 2)
+lines(nd$x, mean(predict(m, newdata = nd)), col = 4, lwd = 2)
+
+
+## -------------------------------------------------------------------
+## Task 4: Count Regression for Severe Storms
+## -------------------------------------------------------------------
+
+## load the storms data
+data("storms", package = "WeatherGermany")
+data("ElevationGermany", package = "WeatherGermany")
+
+## subset without Zugspitze
+d <- subset(storms, alt < 2900)
+
+## visualize count distribution
+tab <- prop.table(table(d$counts))
+barplot(tab * 100, xlab = "#Storms", ylab = "Frequencies (%)")
+
+## find a suitable count distribution
+ff <- find_family(d$count,
+  families = available_families(type = "discrete"))
+
+print(ff)
+
+## fit a NBI model and inspect the rootogram
+m1 <- gamlss2(counts ~ 1, data = d, family = NBI)
+rootogram(m1)
+
+## full model formula
+f <- counts ~ s(alt) + s(lon, lat, k = 100) | .
+
+## estimate spatial count model
+m2 <- gamlss2(f, data = d, family = NBI, maxit = 100)
+m3 <- gamlss2(f, data = d, family = NBI, maxit = 100, criterion = "bic")
+
+## compare estimated alt effects
+plot(c(m2, m3))
+
+## check model with rootogram
+rootogram(m2)
+rootogram(m3)
+
+## and wormplots
+wormplot(m2)
+points(wormplot(m3, plot = FALSE), col = 2)
+
+## predict probability of more than 2 counts
+nd <- as.data.frame(ElevationGermany)
+nd <- na.omit(nd)
+names(nd) <- c("lon", "lat", "alt")
+
+dist2 <- predict(m2, newdata = nd)
+dist3 <- predict(m3, newdata = nd)
+
+nd$prob2 <- 1 - cdf(dist2, 2)
+nd$prob3 <- 1 - cdf(dist3, 2)
+
+nd_sf <- st_as_sf(nd,
+  coords = c("lon", "lat"),
+  crs = st_crs(ElevationGermany))
+
+plot(nd_sf)
 
