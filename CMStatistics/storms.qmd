@@ -1,0 +1,114 @@
+---
+title: "Storms Data"
+author: "Nikolaus Umlauf, Achim Zeileis"
+format:
+    pdf:
+        highlight-style: monochrome
+        keep-tex: true
+        code-block-border-left: "#2F5F9E"
+        header-includes:
+          - \usepackage{fontawesome}
+            \definecolor{gamlss2}{rgb}{0.0118,0.3294,0.5765}%
+          - \newcommand{\zicon}[1]{\textcolor{gamlss2}{\raisebox{\dimexpr .5\fontcharht\font`X-.5\height+.5\depth\relax}{\LARGE\faicon{#1}}}}
+          - \AddToHook{env/Highlighting/begin}{\small}
+          - \AddToHook{env/verbatim/begin}{\small}
+          - \definecolor{uibkblue}{cmyk}{1,0.6,0,0.65}%
+            \definecolor{uibkbluel}{rgb}{0.89,0.94,1.00}%
+
+          - \AtBeginDocument{\ifdefined\Shaded\renewenvironment{Shaded}{\begin{tcolorbox}[borderline west={2pt}{0pt}{shadecolor}, boxrule=0pt, colframe=white, colback=white, breakable, enhanced, sharp corners, left=1.5mm, top=0mm, bottom=0mm, before skip=2mm, after skip=0mm]}{\end{tcolorbox}}\fi}
+
+pdf-engine: pdflatex
+---
+
+## Storms Data
+
+Install the _WeatherGermany_ data set.
+
+\bigskip
+
+```{r}
+#| eval: false
+install.packages("WeatherGermany",
+  repos = c("https://gamlss-dev.r-universe.dev",
+            "https://cloud.r-project.org"))
+```
+
+\bigskip
+
+The data includes weather data and is obtained from German meteorological stations,
+provided by the Deutscher Wetterdienst (DWD, [https://www.dwd.de/](https://www.dwd.de/)).
+
+1. According to the Beaufort scale, severe storms occur from a wind speed of
+  24.5-28.4 m/s.
+
+2. Visualize the distribution of severe storm counts using a barplot and estimate
+  count data distribution models. What is a good fitting distribution?
+
+3. Estimate a spatial climatology model for severe storm counts including altitude
+  information. Interpret the results. Show the risk map of more than 2 severe storms.
+
+
+```{r}
+|# eval: false
+## required packages
+library("gamlss2")
+library("topmodels")
+library("stars")
+
+## load the storms data
+data("storms", package = "WeatherGermany")
+data("ElevationGermany", package = "WeatherGermany")
+
+## subset without Zugspitze
+d <- subset(storms, alt < 2900)
+
+## visualize count distribution
+tab <- prop.table(table(d$counts))
+barplot(tab * 100, xlab = "#Storms", ylab = "Frequencies (%)")
+
+## find a suitable count distribution
+ff <- find_family(d$count,
+  families = available_families(type = "discrete"))
+
+print(ff)
+
+## fit a NBI model and inspect the rootogram
+m1 <- gamlss2(counts ~ 1, data = d, family = NBI)
+rootogram(m1)
+
+## full model formula
+f <- counts ~ s(alt) + s(lon, lat, k = 100) | .
+
+## estimate spatial count model
+m2 <- gamlss2(f, data = d, family = NBI, maxit = 100)
+m3 <- gamlss2(f, data = d, family = NBI, maxit = 100, criterion = "bic")
+
+## compare estimated alt effects
+plot(c(m2, m3))
+
+## check model with rootogram
+rootogram(m2)
+rootogram(m3)
+
+## and wormplots
+wormplot(m2)
+points(wormplot(m3, plot = FALSE), col = 2)
+
+## predict probability of more than 2 counts
+nd <- as.data.frame(ElevationGermany)
+nd <- na.omit(nd)
+names(nd) <- c("lon", "lat", "alt")
+
+dist2 <- predict(m2, newdata = nd)
+dist3 <- predict(m3, newdata = nd)
+
+nd$prob2 <- 1 - cdf(dist2, 2)
+nd$prob3 <- 1 - cdf(dist3, 2)
+
+nd_sf <- st_as_sf(nd,
+  coords = c("lon", "lat"),
+  crs = st_crs(ElevationGermany))
+
+plot(nd_sf)
+```
+
