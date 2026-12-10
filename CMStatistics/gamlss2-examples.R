@@ -85,64 +85,40 @@ HyperbolicSecant <- function(mu = 0, sigma = 1)
   d
 }
 
-log_cosh <- function(x) {
-  abs(x) + log1p(exp(-2 * abs(x))) - log(2)
-}
-
-dHyperbolicSecant <- function(par, y, log = FALSE, ...) {
-  z <- pi * (y - par$mu) / (2 * par$sigma)
-  log_pdf <- -log(2 * par$sigma) - log_cosh(z)
-  if(log) log_pdf else exp(log_pdf)
-}
-
-pHyperbolicSecant <- function(par, y, lower.tail = TRUE, log.p = FALSE, ...) {
-  z <- pi * (y - par$mu) / (2 * par$sigma)
-  p <- ifelse(
-    z < 0,
-    2 / pi * atan(exp(z)),
-    1 - 2 / pi * atan(exp(-z))
-  )
-  if(!lower.tail) p <- 1 - p
-  if(log.p) log(p) else p
-}
-
-qHyperbolicSecant <- function(par, p, lower.tail = TRUE, log.p = FALSE, ...) {
-  if(log.p) p <- exp(p)
-  if(!lower.tail) p <- 1 - p
-  par$mu + 2 * par$sigma / pi * log(tan(pi * p / 2))
-}
-
-rHyperbolicSecant <- function(par, n, ...) {
-  p <- runif(n)
-  par$mu + 2 * par$sigma / pi * log(tan(pi * p / 2))
-}
-
-pdf.HyperbolicSecant <- function(d, x, drop = TRUE, elementwise = NULL, ...) 
-{
-  FUN <- function(at, d) dHyperbolicSecant(d, y = at, ...)
-  apply_dpqr(d = d, FUN = FUN, at = x, type = "density",
+pdf.HyperbolicSecant <- function(d, x, drop = TRUE, elementwise = NULL,
+  log = FALSE, ...) {
+  FUN <- function(at, d) {
+    z <- abs(pi * (at - d$mu) / (2 * d$sigma))
+    p <- -log(d$sigma) - z - log1p(exp(-2 * z))
+    if(log) p else exp(p)
+  }
+  apply_dpqr(d, FUN, x, type = "density",
     drop = drop, elementwise = elementwise)
 }
 
-cdf.HyperbolicSecant <- function(d, x, drop = TRUE, elementwise = NULL, ...) 
-{
-  FUN <- function(at, d) pHyperbolicSecant(d, y = at, ...)
-  apply_dpqr(d = d, FUN = FUN, at = x, type = "probability", 
+cdf.HyperbolicSecant <- function(d, x, drop = TRUE, elementwise = NULL,
+  lower.tail = TRUE, log.p = FALSE, ...) {
+  FUN <- function(at, d) {
+    z <- pi * (at - d$mu) / (2 * d$sigma)
+    if(!lower.tail) z <- -z
+    p <- 2 / pi * atan(exp(-abs(z)))
+    if(log.p) return(ifelse(z < 0, log(p), log1p(-p)))
+    ifelse(z < 0, p, 1 - p)
+  }
+  apply_dpqr(d, FUN, x, type = "probability",
     drop = drop, elementwise = elementwise)
 }
 
 quantile.HyperbolicSecant <- function(x, probs, drop = TRUE,
-  elementwise = NULL, ...) 
-{
-  FUN <- function(at, d) qHyperbolicSecant(d, p = at, ...)
-  apply_dpqr(d = x, FUN = FUN, at = probs, type = "quantile", 
+  elementwise = NULL, lower.tail = TRUE, log.p = FALSE, ...) {
+  FUN <- function(at, d) {
+    if(log.p) at <- exp(at)
+    at[at < 0 | at > 1] <- NaN
+    q <- 2 * d$sigma / pi * log(sinpi(at / 2) / cospi(at / 2))
+    d$mu + if(lower.tail) q else -q
+  }
+  apply_dpqr(x, FUN, probs, type = "quantile",
     drop = drop, elementwise = elementwise)
-}
-
-random.HyperbolicSecant <- function(x, n = 1L, drop = TRUE, ...) 
-{
-  FUN <- function(at, d) rHyperbolicSecant(d, n = at, ...)
-  apply_dpqr(d = x, FUN = FUN, at = n, type = "random", drop = drop)
 }
 
 mean.HyperbolicSecant <- function(x, ...) setNames(x$mu, names(x))
@@ -170,14 +146,15 @@ family.HyperbolicSecant <- function(object, links = NULL, initialize = NULL, ...
 }
 
 normalizing_constant <- integrate(
-  function(y) dHyperbolicSecant(list(mu = 0, sigma = 1), y),
+  function(y) pdf(HyperbolicSecant(), y),
   lower = -Inf,
   upper = Inf
 )$value
 
+dist_check <- HyperbolicSecant(mu = 0.4, sigma = 1.3)
 p_check <- seq(0.01, 0.99, length.out = 99)
-q_check <- qHyperbolicSecant(list(mu = 0.4, sigma = 1.3), p_check)
-p_back <- pHyperbolicSecant(list(mu = 0.4, sigma = 1.3), q_check)
+q_check <- quantile(dist_check, p_check)
+p_back <- cdf(dist_check, q_check)
 
 plot(p_back, p_check)
 abline(0, 1)
