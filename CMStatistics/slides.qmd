@@ -113,7 +113,7 @@ classical regression focuses on relating the conditional mean
 of the response to the covariates:
 
 $$
-E(Y_i \mid \mathbf{x}_i) = h^{-1}\{\eta(\mathbf{x}_i)\}.
+E(Y_i \mid \mathbf{x}_i) = g^{-1}\left(\eta(\mathbf{x}_i)\right).
 $$
 
 Much statistical research has focused on flexibility in the predictor
@@ -192,7 +192,7 @@ plot_fit(m)
 :::: {.columns}
 ::: {.column width="44%"}
 
-$$\mu_i = \beta_0 + f(x_i),$$
+$$\mu_i = \beta_0 + s(x_i),$$
 $$\operatorname{Var}(Y_i\mid x_i) = \sigma^2.$$
 
 \medskip
@@ -229,8 +229,8 @@ plot_fit(m)
 :::: {.columns}
 ::: {.column width="44%"}
 
-$$\mu_i = \beta_{0\mu} + f_\mu(x_i),$$
-$$\log(\sigma_i) = \beta_{0\sigma} + f_\sigma(x_i).$$
+$$\mu_i = \beta_{0\mu} + s_{\mu}(x_i),$$
+$$\log(\sigma_i) = \beta_{0\sigma} + s_{\sigma}(x_i).$$
 
 - Both the mean and standard deviation $\sigma_i$ depend on $x$.
 - The centiles move farther apart where variability is greater.
@@ -337,10 +337,10 @@ legend("topright",
 
 ## Model Specification
 
-Any parameter of a population distribution $\mathbf{\mathcal{D}}$ may be modeled by explanatory
-variables
+Any parameter of a population distribution $F( \cdot )$ may be
+modeled by explanatory variables
 $$
-\mathbf{Y} \sim \mathbf{\mathcal{D}}\left(\theta_{1}(\mathbf{x}; \boldsymbol{\beta}_{1}), \,\, \dots \, , \,\,
+\mathbf{Y} \sim F\left(\theta_{1}(\mathbf{x}; \boldsymbol{\beta}_{1}), \,\, \dots \, , \,\,
   \theta_{K}(\mathbf{x}; \boldsymbol{\beta}_{K})\right),
 $$
 
@@ -385,16 +385,16 @@ with $\boldsymbol{\beta} = (\boldsymbol{\beta}_1^\top, \ldots, \boldsymbol{\beta
 
 Each parameter is linked to a structured additive predictor
 $$
-h_{k}(\theta_{k}(\mathbf{x}; \boldsymbol{\beta}_k)) =
-  f_{1k}(\mathbf{x}; \boldsymbol{\beta}_{1k}) + \ldots + f_{J_kk}(\mathbf{x}; \boldsymbol{\beta}_{J_kk}),
+g_{k}(\theta_{k}(\mathbf{x}; \boldsymbol{\beta}_k)) =
+  s_{1k}(\mathbf{x}; \boldsymbol{\beta}_{1k}) + \ldots + s_{J_kk}(\mathbf{x}; \boldsymbol{\beta}_{J_kk}),
 $$
 
 - $j = 1, \dots, J_k$ and $k = 1, \dots, K$.
-- $h_k( \cdot )$: Link functions for each distribution parameter.
-- $f_{jk}( \cdot )$: Model terms of one or more variables.
+- $g_k( \cdot )$: Link functions for each distribution parameter.
+- $s_{jk}( \cdot )$: Model terms of one or more variables.
 
 
-## Model Terms $f_{jk}( \cdot )$
+## Model Terms $s_{jk}( \cdot )$
 
 :::: {.columns}
 
@@ -523,7 +523,7 @@ m@data$lat <- co[, 2]
 set.seed(123)
 m@data$y <- sin(bamlss::scale2(co[, 1], -3, 3)) + cos(bamlss::scale2(co[, 2], -3, 3)) + rnorm(nrow(co), sd = 0.3)
 bamlss::plotmap(m, select = "y", color = colorspace::diverge_hcl, legend = FALSE, lwd = 0.1,
-  main = "Spatially Correlated Effects f(x) = f(s)")
+  main = "Spatially Correlated Effects s(x) = s(loc)")
 m0 <- readRDS("data/gadm36_AUT_0_sp.rds")
 plot(m0, add = TRUE, lwd = 1)
 plot(readRDS("data/gadm36_AUT_2_sp.rds"), add = TRUE, lwd = 0.5)
@@ -549,7 +549,7 @@ m <- rnorm(8, sd = 0.6)
 y <- m[id] + rnorm(length(id), sd = 0.6)
 b <- gamlss2(y ~ s(id, bs = "re"))
 plot(b, ylab = "f(id)", xlab = "id", spar = FALSE)
-mtext("Random Intercepts f(x) = f(id)", side = 3, line = 1.5, cex = 1.2, font = 2)
+mtext("Random Intercepts s(x) = s(id)", side = 3, line = 1.5, cex = 1.2, font = 2)
 ```
 
 :::
@@ -587,14 +587,14 @@ mtext("Neural Networks", side = 3, line = 1, cex = 1.2, font = 2)
 ## Estimation
 
 The main building block of regression model algorithms is the probability density function
-$d_y(\mathbf{y} | \boldsymbol{\theta}_1, \ldots, \boldsymbol{\theta}_K)$.
+$f_y(\mathbf{y} | \boldsymbol{\theta}_1, \ldots, \boldsymbol{\theta}_K)$.
 
 \smallskip
 
 Estimation typically requires to evaluate the log-likelihood
 \begin{eqnarray*}
 \ell(\boldsymbol{\beta} ; \mathbf{y}, \mathbf{X}) &=&
-  \sum_{i = 1}^n \log \, d_y(y_i ; \theta_{1}(\mathbf{x}_i; \boldsymbol{\beta}_{1}), \,\, \dots \, , \,\,
+  \sum_{i = 1}^n \log \, f_y(y_i ; \theta_{1}(\mathbf{x}_i; \boldsymbol{\beta}_{1}), \,\, \dots \, , \,\,
   \theta_{K}(\mathbf{x}_i; \boldsymbol{\beta}_{K})),
 \end{eqnarray*}
 with $\mathbf{X} = (\mathbf{X}_1, \ldots, \mathbf{X}_K)$.
@@ -854,7 +854,7 @@ persp2(d$x, d$y, d$z, phi = 40, theta = 40,
 Consider the following updating scheme
 \begin{equation*}
 \boldsymbol{\beta}_k^{[t + 1]} = \texttt{U}_k(\boldsymbol{\beta}_k^{[t]}; \, \cdot \,) = \boldsymbol{\beta}_k^{[t]} -
-  \mathbf{H}_{kk}\left( \boldsymbol{\beta}_k^{[t]} \right)^{-1}\mathbf{s}\left( \boldsymbol{\beta}_k^{[t]} \right).
+  \mathbf{H}_{kk}\left( \boldsymbol{\beta}_k^{[t]} \right)^{-1}\mathbf{u}\left( \boldsymbol{\beta}_k^{[t]} \right).
 \end{equation*}
 For basis terms and zero-mean Gaussian coefficient priors with precision
 $\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})$, the iteratively weighted least squares update is
@@ -866,8 +866,8 @@ $\mathbf{P}_{jk}(\boldsymbol{\tau}_{jk})$, the iteratively weighted least square
       \mathbf{z}_k - \boldsymbol{\eta}_{k, -j}^{[t+1]}),
 \end{equation*}
 with working observations
-$\mathbf{z}_k = \boldsymbol{\eta}_{k}^{[t]} + \mathbf{W}_{kk}^{-1 \, [t]}\mathbf{u}_k^{[t]}$,
-working weights $\mathbf{W}_{kk}^{[t]}$ and score vector $\mathbf{u}_k^{[t]}$.
+$\mathbf{z}_k = \boldsymbol{\eta}_{k}^{[t]} + \mathbf{W}_{kk}^{-1 \, [t]}\mathbf{u}_k^{\ell [t]}$,
+working weights $\mathbf{W}_{kk}^{[t]}$ and score vector $\mathbf{u}_k^{\ell [t]}$.
 
 \medskip
 
@@ -888,7 +888,7 @@ This is essentially the RS backfitting algorithm.
   \left(\boldsymbol{\Sigma}_{jk}^{[t]}\right)^{-1} = -\mathbf{H}_{kk}\left(\boldsymbol{\beta}_{jk}^{[t]}\right) \,\text{and}\,\,\,
   \boldsymbol{\mu}_{jk}^{[t]} = \boldsymbol{\beta}_{jk}^{[t]} -
     \mathbf{H}_{kk}\left(\boldsymbol{\beta}_{jk}^{[t]}\right)^{-1}
-    \mathbf{s}\left(\boldsymbol{\beta}_{jk}^{[t]}\right).
+    \mathbf{u}\left(\boldsymbol{\beta}_{jk}^{[t]}\right).
   $$
 
 Metropolis-Hastings acceptance probability:
@@ -901,11 +901,11 @@ Other sampling schemes, e.g., slice sampling, NUTS, t-walk, ...
 
 For constructing estimation algorithms the following building blocks are needed:
 
-- **Density** $d_y(\mathbf{y} \mid \boldsymbol{\theta}_1, \ldots, \boldsymbol{\theta}_K)$
+- **Density** $f_y(\mathbf{y} \mid \boldsymbol{\theta}_1, \ldots, \boldsymbol{\theta}_K)$
   and the corresponding log-likelihood $\ell(\boldsymbol{\beta}; \mathbf{y}, \mathbf{X})$.
-- **Link functions** $h_k( \cdot )$, their inverses $h_k^{-1}( \cdot )$
+- **Link functions** $g_k( \cdot )$, their inverses $g_k^{-1}( \cdot )$
   and first and second derivatives of the inverse links.
-- **Model terms** $f_{jk}( \cdot )$ and predictor derivatives
+- **Model terms** $s_{jk}( \cdot )$ and predictor derivatives
   $\partial \boldsymbol{\eta}_k / \partial \boldsymbol{\beta}_{jk}^{\top}$;
   for basis terms these are the design matrices $\mathbf{X}_{jk}$.
 - **Coefficient priors / penalties**: at fixed $\boldsymbol{\tau}_{jk}$,
@@ -916,25 +916,25 @@ For constructing estimation algorithms the following building blocks are needed:
 
 For derivative based algorithms, the likelihood provides:
 
-- **Score**: $\mathbf{u}_k = \partial \ell / \partial \boldsymbol{\eta}_k$.
-- **Hessian**: $\mathbf{H}^{\ell}_{ks} = \partial^2 \ell /
-  (\partial \boldsymbol{\eta}_k \, \partial \boldsymbol{\eta}_s^{\top})$,
-  including cross derivatives for $k \ne s$.
+- **Score**: $\mathbf{u}^{\ell}_k = \partial \ell / \partial \boldsymbol{\eta}_k$.
+- **Hessian**: $\mathbf{H}^{\ell}_{km} = \partial^2 \ell /
+  (\partial \boldsymbol{\eta}_k \, \partial \boldsymbol{\eta}_m^{\top})$,
+  including cross derivatives for $k \ne m$.
 
 
 ## Combining the Bricks
 
-**Density and links**: $\ell_i = \log d_y(y_i; \boldsymbol{\theta}_i)$,
-$\theta_{ik} = h_k^{-1}(\eta_{ik})$.
+**Density and links**: $\ell_i = \log f_y(y_i; \boldsymbol{\theta}_i)$,
+$\theta_{ik} = g_k^{-1}(\eta_{ik})$.
 \begin{eqnarray*}
-u_{ik} &=&
+u_{ik}^{\ell} &=&
   \frac{\partial \ell_i}{\partial \theta_{ik}}
   \frac{\partial \theta_{ik}}{\partial \eta_{ik}}, \\
-\mathbf{H}^{\ell}_{ks} &=& \operatorname{diag}_i\!\left[
-  \frac{\partial^2 \ell_i}{\partial \theta_{ik} \, \partial \theta_{is}}
+\mathbf{H}^{\ell}_{km} &=& \operatorname{diag}_i\!\left[
+  \frac{\partial^2 \ell_i}{\partial \theta_{ik} \, \partial \theta_{im}}
   \frac{\partial \theta_{ik}}{\partial \eta_{ik}}
-  \frac{\partial \theta_{is}}{\partial \eta_{is}}
-  + \delta_{ks}
+  \frac{\partial \theta_{im}}{\partial \eta_{im}}
+  + \delta_{km}
   \frac{\partial \ell_i}{\partial \theta_{ik}}
   \frac{\partial^2 \theta_{ik}}{\partial \eta_{ik}^2}\right].
 \end{eqnarray*}
@@ -946,10 +946,10 @@ and $p = p(\boldsymbol{\beta}\mid\boldsymbol{\tau})$ at fixed $\boldsymbol{\tau}
   \frac{\partial \log \, \pi}{\partial \boldsymbol{\beta}_k}
   = \mathbf{X}_k^{\top}\mathbf{u}_k
   + \frac{\partial \log p}{\partial \boldsymbol{\beta}_k}, \\
-\mathbf{H}_{ks} &=&
-  \frac{\partial^2 \log \, \pi}{\partial \boldsymbol{\beta}_k \, \partial \boldsymbol{\beta}_s^{\top}}
-  = \mathbf{X}_k^{\top}\mathbf{H}^{\ell}_{ks}\mathbf{X}_s
-  + \frac{\partial^2 \log p}{\partial \boldsymbol{\beta}_k \, \partial \boldsymbol{\beta}_s^{\top}}.
+\mathbf{H}_{km} &=&
+  \frac{\partial^2 \log \, \pi}{\partial \boldsymbol{\beta}_k \, \partial \boldsymbol{\beta}_m^{\top}}
+  = \mathbf{X}_k^{\top}\mathbf{H}^{\ell}_{km}\mathbf{X}_m
+  + \frac{\partial^2 \log p}{\partial \boldsymbol{\beta}_k \, \partial \boldsymbol{\beta}_m^{\top}}.
 \end{eqnarray*}
 
 Expected Hessians in **Fisher scoring** often improve stability:
@@ -971,9 +971,9 @@ $$
 
 **Score and observed Hessian** on the predictor scale:
 \begin{eqnarray*}
-u_{i\mu} &=& \frac{r_i}{\sigma_i^2},
+u_{i\mu}^{\ell} &=& \frac{r_i}{\sigma_i^2},
 \qquad
-u_{i\sigma} = \frac{r_i^2}{\sigma_i^2} - 1, \\
+u_{i\sigma}^{\ell} = \frac{r_i^2}{\sigma_i^2} - 1, \\
 (\mathbf{H}^{\ell}_{\mu\mu})_{ii} &=& -\frac{1}{\sigma_i^2},
 \quad
 (\mathbf{H}^{\ell}_{\mu\sigma})_{ii} = -\frac{2r_i}{\sigma_i^2},
@@ -1005,7 +1005,7 @@ $$
 $$
 \begin{aligned}
 \mathbf{P}(\boldsymbol{\tau})
-  &= \sum_{\ell=1}^{L}\tau_\ell^{-1}\mathbf{K}_\ell, \\
+  &= \sum_{l=1}^{L}\tau_l^{-1}\mathbf{K}_l, \\
 \mathbf{A} &= \mathbf{X}^{\top}\mathbf{W}\mathbf{X} + \mathbf{P}, \\
 \hat{\boldsymbol{\beta}}
   &= \mathbf{A}^{-1}\mathbf{X}^{\top}\mathbf{W}\mathbf{r}, \\
@@ -1047,18 +1047,18 @@ $q = \dim\ker(\mathbf{P})$, number of unpenalized fixed-effect components (after
 **Generalized Fellner--Schall updates**
 (Wood and Fasiolo, 2017)
 $$
-\tau_\ell^{[t+1]} =
-\tau_\ell^{[t]}
+\tau_l^{[t+1]} =
+\tau_l^{[t]}
 \frac{
   \hat{\boldsymbol{\beta}}^{\top}
-  \mathbf{K}_\ell\hat{\boldsymbol{\beta}}
+  \mathbf{K}_l\hat{\boldsymbol{\beta}}
 }{
   \phi\left\{
-  \operatorname{tr}(\mathbf{P}^{+}\mathbf{K}_\ell)
-  - \operatorname{tr}(\mathbf{A}^{-1}\mathbf{K}_\ell)
+  \operatorname{tr}(\mathbf{P}^{+}\mathbf{K}_l)
+  - \operatorname{tr}(\mathbf{A}^{-1}\mathbf{K}_l)
   \right\}
 },
-\quad \ell = 1,\ldots,L.
+\quad l = 1, \ldots, L.
 $$
 
 Update the working scale parameter:
@@ -1079,7 +1079,7 @@ $$
 
 \medskip
 
-Refresh working $\mathbf{z}_k$ and $\mathbf{W}_{kk}$, and cycle through $f_{jk}( \cdot )$ and $\theta_k$.
+Refresh working $\mathbf{z}_k$ and $\mathbf{W}_{kk}$, and cycle through $s_{jk}( \cdot )$ and $\theta_k$.
 
 
 ## Local AIC and BIC
@@ -1108,7 +1108,7 @@ $$
 \medskip
 
 Optimize all $\boldsymbol{\tau}_{jk}$, refresh working $\mathbf{z}_k$ and $\mathbf{W}_{kk}$, and cycle
-through $f_{jk}( \cdot )$ and $\theta_k$.
+through $s_{jk}( \cdot )$ and $\theta_k$.
 
 \medskip
 
@@ -1344,11 +1344,11 @@ the `airquality` data.
 :::: {.columns}
 
 ::: {.column width="60%"}
-- Fit the same location--scale model using the `Normal` and `Gamma` distributions.
+1. Fit the same location--scale model using the `Normal` and `Gamma` distributions.
 
-- Compare AIC/BIC and inspect randomized quantile residuals.
+2. Compare AIC/BIC and inspect randomized quantile residuals.
 
-- At median wind speed, plot the fitted 5\%, 50\%, and 95\%
+3. At median wind speed, plot the fitted 5\%, 50\%, and 95\%
   ozone quantiles over temperature.
 :::
 
@@ -1386,15 +1386,15 @@ $$
 
 \medskip
 
-- Create a \pkg{distributions3} distribution with parmeters `mu` and `sigma`.
+1. Create a \pkg{distributions3} distribution with parmeters `mu` and `sigma`.
 
-- Write methods for `pdf()`, `cdf()` and `quantile()`.
+2. Write methods for `pdf()`, `cdf()` and `quantile()`.
 
-- Verify that the density integrates to one and that $F(Q(p)) = p$.
+3. Verify that the density integrates to one and that $F(Q(p)) = p$.
 
-- Create a family with `mu` (identity link), `sigma` (log link).
+4. Create a family with `mu` (identity link), `sigma` (log link).
 
-- Simulate covariate-dependent location and scale, then fit `y ~ s(x) | s(x)`.
+5. Simulate covariate-dependent location and scale, then fit `y ~ s(x) | s(x)`.
 
 \medskip
 
@@ -1423,13 +1423,74 @@ special_predict.tutorial_poly_fitted <-
 
 \medskip\bigskip
 
-- Fit the current working response \code{z} using weights \code{w}.
+1. Fit the current working response \code{z} using weights \code{w}.
 
-- Return centered \code{fitted.values}, \code{vcov}, and pointwise bands.
+2. Return centered \code{fitted.values}, \code{vcov}, and pointwise bands.
 
-- Simulate a cubic signal and test `gamlss2(y ~ user(x, degree = 3))`.
+3. Simulate a cubic signal and test `gamlss2(y ~ user(x, degree = 3))`.
 
-- `user()` is a registered hook
+4. `user()` is a registered hook
+
+
+## Tutorial 4: Count Regression for Severe Storms
+
+Install the \pkg{WeatherGermany} package.
+
+\bigskip
+
+```{r}
+#| eval: false
+install.packages("WeatherGermany",
+  repos = c("https://gamlss-dev.r-universe.dev",
+            "https://cloud.r-project.org"))
+```
+
+\medskip\bigskip
+
+The data includes weather data and is obtained from German meteorological stations,
+provided by the Deutscher Wetterdienst (DWD, [https://www.dwd.de/](https://www.dwd.de/)).
+
+
+## Tutorial 4: Count Regression for Severe Storms
+
+Load required packages.
+
+\bigskip
+
+```{r}
+#| eval: false
+library("gamlss2")
+library("gamlss.dist")
+library("stars")
+```
+
+\medskip\bigskip
+
+Load data sets for modeling and visualization of results.
+
+\bigskip
+
+```{r}
+#| eval: false
+data("storms", package = "WeatherGermany")
+data("ElevationGermany", package = "WeatherGermany")
+```
+
+## Tutorial 4: Count Regression for Severe Storms
+
+1. According to the Beaufort scale, severe storms occur from a wind speed of
+   24.5-28.4 m/s.
+
+2. Visualize the distribution of severe storm counts using a barplot and estimate
+   count data distribution models. What is a good fitting distribution
+   (e.g., use `find_family()`)?
+
+3. Estimate a spatial climatology model for severe storm counts including altitude
+   information.
+
+4. Interpret the results.
+
+5. Show the risk map of more than 2 severe storms (using the \pkg{stars} package).
 
 
 ## Thank You
