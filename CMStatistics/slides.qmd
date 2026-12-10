@@ -1209,6 +1209,27 @@ install.packages(
 \end{center}
 
 
+## Main Function
+
+\bigskip
+
+```{r}
+#| eval: false
+gamlss2(formula, data, family = NO,
+        subset, na.action, weights, offset, start = NULL,
+        control = gamlss2_control(...), ...)
+```
+
+\bigskip
+
+- **Modular design** for rapid extension.
+- **Flexible formulas** via \pkg{Formula} and \pkg{mgcv}.
+- **Extensible families** and **special model terms**.
+- **Exchangeable fitting engine** `RS()`, `gamlss2_control()`).
+- **Scales to large data** (`binning = TRUE`).
+- **Improved prediction** and post-estimation tools (\pkg{topmodels}).
+
+
 ## References
 
 \begingroup
@@ -1255,6 +1276,40 @@ install.packages(
   [`doi:10.1080/01621459.2016.1180986`](https://doi.org/10.1080/01621459.2016.1180986)
 
 \endgroup
+
+
+## Tutorial 1: Fit a Distributional Model
+
+**Goal**: Explain ozone levels, and their uncertainty, using
+the `airquality` data.
+
+\medskip
+
+:::: {.columns}
+
+::: {.column width="50%"}
+- Fit the same location--scale model using the `Normal` and `Gamma` distributions.
+- Compare AIC/BIC and inspect randomized quantile residuals.
+- At median wind speed, plot the fitted 5\%, 50\%, and 95\%
+  ozone quantiles over temperature.
+
+\medskip
+
+**Bonus**: Estimate $\text{Pr}(\text{Ozone}>90)$ for a hot, calm day.
+:::
+
+::: {.column width="50%"}
+```{r}
+#| eval: false
+air <- subset(airquality, !is.na(Ozone))
+
+f <- Ozone ~ s(Temp) + s(Wind) | s(Temp)
+
+m <- gamlss2(f, data = air, family = Gamma)
+```
+:::
+
+::::
 
 
 ## Thank You
