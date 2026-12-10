@@ -7,21 +7,19 @@ format:
         slide_level: 2
         aspectratio: 169
         highlight-style: monochrome
-        keep-tex: true
         code-block-border-left: "#2F5F9E"
         theme: uibk
         themeoptions: quarto,foot,nofootrule,license
+        fontfamily: "berasans"
         header-includes:
           - \usepackage{fontawesome}
             \definecolor{gamlss2}{rgb}{0.0118,0.3294,0.5765}%
           - \newcommand{\zicon}[1]{\textcolor{gamlss2}{\raisebox{\dimexpr .5\fontcharht\font`X-.5\height+.5\depth\relax}{\LARGE\faicon{#1}}}}
-          - \URL{https://github.com/gamlss-dev/gamlss2}
           - \headerimage{6}
           - \AddToHook{env/Highlighting/begin}{\small}
           - \AddToHook{env/verbatim/begin}{\small}
           - \definecolor{uibkblue}{cmyk}{1,0.6,0,0.65}%
             \definecolor{uibkbluel}{rgb}{0.89,0.94,1.00}%
-
           - \AtBeginDocument{\ifdefined\Shaded\renewenvironment{Shaded}{\begin{tcolorbox}[borderline west={2pt}{0pt}{shadecolor}, boxrule=0pt, colframe=white, colback=white, breakable, enhanced, sharp corners, left=1.5mm, top=0mm, bottom=0mm, before skip=2mm, after skip=0mm]}{\end{tcolorbox}}\fi}
 
 pdf-engine: pdflatex
@@ -30,11 +28,11 @@ pdf-engine: pdflatex
 author-mastodon: zeileis
 author-mastodon-server: fosstodon.org
 author-bluesky: zeileis.org
-author-website: https://www.zeileis.org/
+author-website: https://gamlss-dev.github.io/gamlss2/
 author-email:   Achim.Zeileis@R-project.org
 ---
 
-```{r}
+```{r setup}
 #| include: false
 knitr::opts_chunk$set(
   engine = "R",
@@ -43,67 +41,118 @@ knitr::opts_chunk$set(
   fig.width = 6.4,
   out.width = "60%"
 )
-
+options(useFancyQuotes = FALSE, width = 70, digits = 4)
 set.seed(403)
-
-suppressPackageStartupMessages(library("gamlss2"))
+library("gamlss2")
+library("topmodels")
+library("distributions3")
+library("ggplot2")
+theme_set(theme_minimal())
 ```
 
 ## Overview
 
-- Required packages and installation.
+:::: {.columns}
+::: {.column width="0%"}
+:::
+::: {.column width="60%"}
+**Topics:**
 
-- Introduction to the GAMLSS model class.
+- Generalized additive models for location, scale, and shape.
+- Probabilistic forecasting and assessments.
+- Software implementation.
+- Self-paced tasks.
 
-- Estimation and Inference.
+\bigskip
 
-- Distributions using \pkg{distributions3}.
-
-- Distributional regression with \pkg{gamlss2}
-
-- Forecasting and assessment with \pkg{topmodels}.
-
-- Tutorials.
-
-
-## Required Packages
-
-Manipulate probability distributions using S3 objects and methods.
-
-\medskip
-
-```{r}
-#| label: distributions3-install
-#| eval: false
-install.packages('distributions3',
-  repos = c("https://zeileis.r-universe.dev",
-            "https://cloud.r-project.org"))
+**URL:** [`https://gamlss-dev.github.io/gamlss2/`](https://gamlss-dev.github.io/gamlss2/)
+:::
+::: {.column width="5%"}
+:::
+::: {.column width="30%"}
+```{r qrcode}
+#| echo: false
+#| fig-height: 6
+#| fig-width: 6
+#| out-width: 80%
+plot(qrcode::qr_code("https://gamlss-dev.github.io/gamlss2/"))
 ```
+:::
+::::
 
-\bigskip\bigskip
 
-Next generation infrastructure for GAMLSS.
+## Overview
+
+:::: {.columns layout-valign="center"}
+::: {.column width="0%"}
+:::
+::: {.column width="15%"}
+![](figures/hex-gamlss2.png)
+:::
+::: {.column width="85%"}
+\bigskip
+GAMLSS for flexible distributional regression  
+[`https://gamlss-dev.github.io/gamlss2/`](https://gamlss-dev.github.io/gamlss2/)
+:::
+::::
+
+\bigskip
+
+:::: {.columns layout-valign="center"}
+::: {.column width="0%"}
+:::
+::: {.column width="15%"}
+![](figures/hex-topmodels.png)
+:::
+::: {.column width="85%"}
+\bigskip
+Forecasting and assessment of probabilistic models  
+[`https://zeileis.codeberg.page/topmodels/`](https://zeileis.codeberg.page/topmodels/)
+:::
+::::
+
+\bigskip
+
+:::: {.columns layout-valign="center"}
+::: {.column width="0%"}
+:::
+::: {.column width="15%"}
+![](figures/hex-distributions3.png)
+:::
+::: {.column width="85%"}
+\bigskip
+Probability distributions as S3 objects  
+[`https://zeileis.github.io/distributions3/`](https://zeileis.github.io/distributions3/)
+:::
+::::
+
+
+## Software
+
+**Installation:** Development versions from R-universe.
 
 \medskip
 
-```{r}
-#| label: gamlss2-install
+```{r installation}
 #| eval: false
 install.packages("gamlss2",
   repos = c("https://gamlss-dev.R-universe.dev",
             "https://cloud.R-project.org"))
 ```
 
-\bigskip\bigskip
+\bigskip
 
-Plotting graphical evaluation tools for probabilistic models
-
-```{r}
-#| label: topmodels-install
+```{r installation2}
 #| eval: false
-install.packages('topmodels', repos = c("https://zeileis.r-universe.dev",
-                                        "https://cloud.r-project.org"))
+install.packages("topmodels",
+  repos = c("https://zeileis.R-universe.dev",
+            "https://cloud.R-project.org"))
 ```
+
+\bigskip
+
+**Note:** CRAN submissions are pending.
+
 
 
 ## What is a Regression Model?
@@ -953,7 +1002,7 @@ and $p = p(\boldsymbol{\beta}\mid\boldsymbol{\tau})$ at fixed $\boldsymbol{\tau}
 \end{eqnarray*}
 
 Expected Hessians in **Fisher scoring** often improve stability:
-$\mathbf{W}_{kk} = -\mathrm{E}(\mathbf{H}^{\ell}_{kk})$.
+$\mathbf{W}_{kk} = -\text{E}(\mathbf{H}^{\ell}_{kk})$.
 
 
 ## Gaussian Location-Scale Example
@@ -1024,7 +1073,7 @@ Working covariance: $\phi\mathbf{P}^{+}$ on the penalized subspace.
 \vspace*{-0.5ex}
 $$
 \begin{aligned}
-\ell_{\mathrm{R}}^{\mathrm{loc}}(\boldsymbol{\tau},\phi)
+\ell_{\text{R}}^{\text{loc}}(\boldsymbol{\tau},\phi)
   &= -\frac{n-q}{2}\log\phi \\
   &\quad - \frac{\mathbf{e}^{\top}\mathbf{W}\mathbf{e}
     + \hat{\boldsymbol{\beta}}^{\top}
@@ -1086,21 +1135,21 @@ Refresh working $\mathbf{z}_k$ and $\mathbf{W}_{kk}$, and cycle through $s_{jk}(
 
 Frozen Gaussian working model: **profile the scale and minimize**
 $$
-\operatorname{GAIC}_{K}^{\mathrm{loc}}(\boldsymbol{\tau}) =
+\operatorname{GAIC}_{K}^{\text{loc}}(\boldsymbol{\tau}) =
 \underbrace{
-  n \cdot \log\left(\frac{\mathrm{RSS}(\boldsymbol{\tau})}{n}\right)
+  n \cdot \log\left(\frac{\text{RSS}(\boldsymbol{\tau})}{n}\right)
 }_{\text{lack of fit}}
 +
 \underbrace{
-  K \cdot \mathrm{edf}(\boldsymbol{\tau}).
-  \vphantom{\log\left(\frac{\mathrm{RSS}(\boldsymbol{\tau})}{n}\right)}
+  K \cdot \text{edf}(\boldsymbol{\tau}).
+  \vphantom{\log\left(\frac{\text{RSS}(\boldsymbol{\tau})}{n}\right)}
 }_{\text{model complexity}}
 $$
 \textbf{Working fit} ($j,k$ omitted)
 
-- Weighted residual sum of squares: $\mathrm{RSS}(\boldsymbol{\tau}) =
+- Weighted residual sum of squares: $\text{RSS}(\boldsymbol{\tau}) =
     \mathbf{e}^{\top}\mathbf{W}\mathbf{e}$.
-- Effective degrees of freedom: $\mathrm{edf}(\boldsymbol{\tau}) =
+- Effective degrees of freedom: $\text{edf}(\boldsymbol{\tau}) =
     \operatorname{tr}(\mathbf{A}^{-1}\mathbf{X}^{\top}\mathbf{W}\mathbf{X})$.
 
 - \textbf{AIC} $K = 2$, \textbf{BIC} $K = \log(n)$.
@@ -1131,15 +1180,15 @@ $$
 
 **Integrate out all coefficients** (flat priors on unpenalized components)
 $$
-\ell_{\mathrm{R}}(\boldsymbol{\tau}) =
+\ell_{\text{R}}(\boldsymbol{\tau}) =
 \log \int \exp\{\ell_p(\boldsymbol{\beta};\boldsymbol{\tau})\}
 |\mathbf{P}(\boldsymbol{\tau})|_+^{1/2}
-\,\mathrm{d}\boldsymbol{\beta} + C.
+\,\text{d}\boldsymbol{\beta} + C.
 $$
 
 **Maximize the Laplace approximation**
 $$
-\ell_{\mathrm{R}}(\boldsymbol{\tau}) \approx
+\ell_{\text{R}}(\boldsymbol{\tau}) \approx
 \underbrace{\ell(\hat{\boldsymbol{\beta}}(\boldsymbol{\tau}))}
 _{\text{fit}}
 -\underbrace{\tfrac12
@@ -1163,7 +1212,7 @@ $$
   \hat{\boldsymbol{\beta}}(\boldsymbol{\tau})$,
   including all cross derivatives.
 - Outer: joint optimization of
-  $\ell_{\mathrm{R}}(\boldsymbol{\tau})$.
+  $\ell_{\text{R}}(\boldsymbol{\tau})$.
 
 
 ## Inference
@@ -1192,58 +1241,6 @@ $$
 **Prediction**: posterior predictive distributions incorporate both
 parameter uncertainty and response variability.
 
-
-## Installation
-
-\vspace*{3ex}
-
-:::: {.columns align="center" totalwidth="\textwidth"}
-
-::: {.column width="72%"}
-
-**Install from R**
-
-\medskip
-
-```{r}
-#| label: installation1
-#| eval: false
-install.packages("gamlss2")
-```
-
-\bigskip\medskip
-
-**Install from R-universe**
-
-\medskip
-
-```{r}
-#| label: installation2
-#| eval: false
-install.packages(
-  "gamlss2",
-   repos = c("https://gamlss-dev.R-universe.dev",
-             "https://cloud.R-project.org")
-)
-```
-
-\bigskip\medskip
-
-**Source code \& development**
-
-\medskip
-
-[https://github.com/gamlss-dev/gamlss2](https://github.com/gamlss-dev/gamlss2)
-
-:::
-
-::: {.column width="24%"}
-```{=latex}
-\hspace*{-2ex}\includegraphics[width=1\linewidth]{figures/gamlss2_sticker.png}
-```
-:::
-
-::::
 
 
 ## Software Design
