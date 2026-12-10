@@ -1212,7 +1212,7 @@ install.packages(
 ## References
 
 \begingroup
-\setbeamertemplate{itemize item}{\textcolor{gamlss2}{\faicon{book}}}
+\setbeamertemplate{itemize item}{\textcolor{gamlss2}{\faicon{newspaper-o}}}
 \setbeamerfont{itemize/enumerate body}{size*={7pt}{8pt}}
 
 - Merder J, Rigby RA, Mayr A, _et al._ (2026).
