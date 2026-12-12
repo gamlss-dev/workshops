@@ -1588,7 +1588,7 @@ Probabilistic calibration:
 
 ## Goodness of fit: Marginal calibration
 
-**Observed vs. expected frequencies:** Standing, with reference line.}%
+**Observed vs. expected frequencies:** Standing, with reference line.
 
 \medskip
 
